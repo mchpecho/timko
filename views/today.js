@@ -1,8 +1,9 @@
 import { h, icon, toast } from '../ui.js';
 import { getEvents, subscribe, save } from '../store.js';
 import { dayKey, runningSleep, wakeWindowMin, makeEvent } from '../logic.js';
-import { describe, ago, fmtDur, fmtTime, fmtDate } from '../format.js';
-import { openFeed, openDiaper, openMeasure, openEdit } from '../sheets.js';
+import { ago, fmtDur, fmtTime, fmtDate } from '../format.js';
+import { openFeed, openDiaper, openMeasure } from '../sheets.js';
+import { eventRow } from './rows.js';
 
 const DOW = ['Po', 'Ut', 'St', 'Št', 'Pi', 'So', 'Ne'];
 
@@ -60,13 +61,7 @@ export function renderToday(root) {
 
     const dayEvents = events.filter((e) => dayKey(e.ts) === selected);
     const isToday = selected === todayKey;
-    const rows = dayEvents.map((e) => {
-      const d = describe(e, now);
-      return h('button', { type: 'button', class: 'row', onclick: () => openEdit(e) },
-        h('span', { class: 'icon-box' }, icon(d.icon)),
-        h('span', { class: 'row-body' }, h('span', { class: 'row-title' }, d.title), h('span', { class: 'row-sub' }, d.sub)),
-        h('span', { class: 'row-value' }, d.value));
-    });
+    const rows = dayEvents.map((e) => eventRow(e));
 
     root.replaceChildren(week, hero, actions,
       h('div', { class: 'section-head' }, h('h2', {}, isToday ? 'Dnešné záznamy' : 'Záznamy'), h('a', { href: '#/history', class: 'link-muted' }, 'Zobraziť všetko')),

@@ -3,14 +3,9 @@ import { getEvents, subscribe } from '../store.js';
 import { dayKey } from '../logic.js';
 import { describe, ago, fmtDate, fmtNum, daySpan, daysLabel } from '../format.js';
 import { openMed, openIllnessOrTemp, openEdit } from '../sheets.js';
+import { eventRow } from './rows.js';
 
-const rowOf = (e, sub, value) => {
-  const d = describe(e);
-  return h('button', { type: 'button', class: 'row', onclick: () => openEdit(e) },
-    h('span', { class: 'icon-box' }, icon(d.icon)),
-    h('span', { class: 'row-body' }, h('span', { class: 'row-title' }, d.title), h('span', { class: 'row-sub' }, sub ?? d.sub)),
-    h('span', { class: 'row-value' }, value ?? d.value));
-};
+const rowOf = (e, sub, value) => eventRow(e, { sub, value });
 
 export function renderHealth(root) {
   const draw = () => {

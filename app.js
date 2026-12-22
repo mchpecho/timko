@@ -2,6 +2,7 @@ import { getSetting } from './db.js';
 import { load } from './store.js';
 import { renderToday } from './views/today.js';
 import { renderHealth } from './views/health.js';
+import { renderHistory } from './views/history.js';
 
 const ICONS = {
   today: '<path d="M3 11 12 3l9 8M5 10v10h14V10"/>',
@@ -13,7 +14,7 @@ const ICONS = {
 const TITLES = { today: 'Dnes', history: 'História', charts: 'Grafy', health: 'Zdravie', more: 'Viac' };
 
 // Screens: (root) => optional cleanup function, called when the route changes.
-export const views = { today: renderToday, health: renderHealth };
+export const views = { today: renderToday, health: renderHealth, history: renderHistory };
 let cleanup;
 
 const head = document.getElementById('head');
