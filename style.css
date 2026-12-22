@@ -68,6 +68,8 @@ body {
 button, input, select, textarea { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 button { cursor: pointer; }
+.card-button { display: flex; align-items: center; gap: var(--space-3); width: 100%; border: 0; text-align: left; }
+.group-gap { margin-top: var(--space-5); }
 .link-muted { font-size: 12px; color: var(--text-muted); text-decoration: none; }
 .week button:disabled { opacity: 0.4; cursor: default; }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }

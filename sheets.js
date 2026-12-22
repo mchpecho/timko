@@ -1,8 +1,8 @@
 // Entry sheets: create or edit one event. Validation messages go under the field; nothing is saved while any field is invalid.
 import { h, openSheet, field, toggleGroup, toast } from './ui.js';
-import { makeEvent, parseNumber, recentNames, suggest, runningSleep } from './logic.js';
+import { makeEvent, parseNumber, recentNames, suggest, runningSleep, lastGiven, isToday } from './logic.js';
 import { getEvents, save, remove } from './store.js';
-import { toLocalInput, fromLocalInput } from './format.js';
+import { toLocalInput, fromLocalInput, fmtDate, fmtTime, ago } from './format.js';
 
 function timeField(label, ts, name = 'time') {
   return field({ label, name, type: 'datetime-local', value: ts === null ? '' : toLocalInput(ts) });
@@ -42,6 +42,38 @@ function footer(existing, close, submit) {
   return nodes;
 }
 
+// Free-text name with the 5 most recent names as chips and suggestions from all history while typing.
+// type: "solid" | "med". onPick(name) fires after a chip or suggestion is chosen; onChange(text) on every edit.
+function namePicker(events, type, { label, name, noun, value = '', onPick, onChange }) {
+  const f = field({ label, name, value });
+  const box = h('div', { class: 'suggest', hidden: true });
+  const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+  const pick = (n) => {
+    f.input.value = n;
+    f.setError(null);
+    box.hidden = true;
+    onPick?.(n);
+    onChange?.(n);
+  };
+  f.input.addEventListener('input', () => {
+    const q = f.input.value.trim();
+    const matches = q ? suggest(events, type, q).slice(0, 4) : [];
+    box.replaceChildren(
+      ...matches.filter((m) => !same(m, q)).map((m) => h('button', { type: 'button', onclick: () => pick(m) }, m, h('small', {}, 'z histórie'))),
+      ...(q && !matches.some((m) => same(m, q)) ? [h('button', { type: 'button', class: 'new', onclick: () => { box.hidden = true; } }, `Pridať „${q}" ako ${noun}`)] : []));
+    box.hidden = !box.children.length;
+    onChange?.(q);
+  });
+  const recent = recentNames(events, type);
+  return {
+    input: f.input,
+    setError: f.setError,
+    nodes: [...f.nodes, box,
+      recent.length ? h('p', { class: 'field-label' }, 'Naposledy použité') : null,
+      recent.length ? h('div', { class: 'chips' }, ...recent.map((r) => h('button', { type: 'button', class: 'chip', 'aria-pressed': 'false', onclick: () => pick(r) }, r))) : null],
+  };
+}
+
 export function deleteWithUndo(e) {
   remove(e.id)
     .then(() => toast('Záznam zmazaný', 'Späť', () => save(e)))
@@ -73,36 +105,20 @@ export function openFeed(existing) {
       toggleGroup('chips', 'chip', [['L', 'Ľavý'], ['R', 'Pravý'], ['both', 'Oba']], side, (v) => { side = v; }),
       ...minutes.nodes);
 
-    const food = field({ label: 'Jedlo', name: 'food', value: d.food ?? '' });
     const amount = field({ label: 'Množstvo (nepovinné)', name: 'amount', inputmode: 'decimal', value: d.amount ?? '' });
     const unit = field({ label: 'Jednotka', name: 'unit', value: d.unit ?? events.find((e) => e.type === 'feed' && e.data.kind === 'solid' && e.data.unit)?.data.unit ?? 'lyžičky' });
     const reaction = field({ label: 'Reakcia (nepovinné)', name: 'reaction', placeholder: 'Napr. vyrážka, odmietol', value: d.reaction ?? '' });
-    const suggestBox = h('div', { class: 'suggest', hidden: true });
-    const pick = (name) => {
-      food.input.value = name;
-      food.setError(null);
-      suggestBox.hidden = true;
-      const prev = lastSolid(name);
-      if (prev && !existing) {
-        unit.input.value = prev.data.unit ?? unit.input.value;
-        amount.input.value = prev.data.amount ?? '';
-      }
-    };
-    const refreshSuggest = () => {
-      const q = food.input.value.trim();
-      const matches = q ? suggest(events, 'solid', q).slice(0, 4) : [];
-      const exact = matches.some((m) => m.toLowerCase() === q.toLowerCase());
-      suggestBox.replaceChildren(
-        ...matches.filter((m) => m.toLowerCase() !== q.toLowerCase()).map((m) => h('button', { type: 'button', onclick: () => pick(m) }, m, h('small', {}, 'z histórie'))),
-        ...(q && !exact ? [h('button', { type: 'button', class: 'new', onclick: () => { suggestBox.hidden = true; } }, `Pridať „${q}" ako nové jedlo`)] : []));
-      suggestBox.hidden = !suggestBox.children.length;
-    };
-    food.input.addEventListener('input', refreshSuggest);
-    const recent = recentNames(events, 'solid');
-    panes.solid.append(...food.nodes, suggestBox,
-      recent.length ? h('p', { class: 'field-label' }, 'Naposledy použité') : null,
-      recent.length ? h('div', { class: 'chips' }, ...recent.map((r) => h('button', { type: 'button', class: 'chip', 'aria-pressed': 'false', onclick: () => pick(r) }, r))) : null,
-      ...amount.nodes, ...unit.nodes, ...reaction.nodes);
+    const food = namePicker(events, 'solid', {
+      label: 'Jedlo', name: 'food', noun: 'nové jedlo', value: d.food ?? '',
+      onPick: (name) => {
+        const prev = lastSolid(name);
+        if (prev && !existing) {
+          unit.input.value = prev.data.unit ?? unit.input.value;
+          amount.input.value = prev.data.amount ?? '';
+        }
+      },
+    });
+    panes.solid.append(...food.nodes, ...amount.nodes, ...unit.nodes, ...reaction.nodes);
 
     const time = timeField('Čas', existing?.ts ?? Date.now());
     const showPane = () => Object.entries(panes).forEach(([k, el]) => { el.hidden = k !== kind; });
@@ -183,10 +199,88 @@ export function openSleepEdit(existing) {
   });
 }
 
+export function openMed(existing) {
+  const d = existing?.data ?? {};
+  const events = getEvents();
+  return openSheet('Liek alebo vitamín', (close) => {
+    const lastAny = events.find((e) => e.type === 'med');
+    const dose = field({ label: 'Dávka', name: 'dose', inputmode: 'decimal', value: d.dose ?? '' });
+    const unit = field({ label: 'Jednotka', name: 'unit', value: d.unit ?? lastAny?.data.unit ?? 'ml' });
+    const hint = h('p', { class: 'hint', hidden: true });
+    const showLast = (text) => {
+      const last = text ? lastGiven(events.filter((e) => e.id !== existing?.id), text) : undefined;
+      hint.hidden = !last;
+      if (last) hint.textContent = `Posledný ${last.data.name}: ${isToday(last.ts, Date.now()) ? 'dnes' : fmtDate(last.ts)} ${fmtTime(last.ts)}, ${ago(last.ts, Date.now())}`;
+    };
+    const name = namePicker(events, 'med', {
+      label: 'Názov', name: 'name', noun: 'nový liek', value: d.name ?? '',
+      onPick: (n) => {
+        const last = lastGiven(events, n);
+        if (last && !existing) { dose.input.value = last.data.dose; unit.input.value = last.data.unit; }
+      },
+      onChange: showLast,
+    });
+    showLast(d.name);
+    const time = timeField('Čas', existing?.ts ?? Date.now());
+    return [...name.nodes, ...dose.nodes, ...unit.nodes, hint, ...time.nodes, ...footer(existing, close, (commit) => {
+      const n = name.input.value.trim();
+      if (!n) name.setError('Zadajte názov.');
+      const dv = needNumber(dose, 'Zadajte dávku.');
+      const u = unit.input.value.trim();
+      if (!u) unit.setError('Zadajte jednotku.');
+      const ts = needTime(time);
+      if (n && dv !== null && u && ts !== null) commit(makeEvent('med', ts, { name: n, dose: dv, unit: u }, existing ? { id: existing.id } : {}));
+    })];
+  });
+}
+
+export function openTemp(existing) {
+  return openSheet('Teplota', (close) => {
+    const c = field({ label: 'Teplota', name: 'temp', unit: '°C', inputmode: 'decimal', value: existing?.data.c ?? '' });
+    const time = timeField('Čas', existing?.ts ?? Date.now());
+    return [...c.nodes, ...time.nodes, ...footer(existing, close, (commit) => {
+      const v = needNumber(c, 'Zadajte teplotu.');
+      const ts = needTime(time);
+      if (v !== null && ts !== null) commit(makeEvent('temp', ts, { c: v }, existing ? { id: existing.id } : {}));
+    })];
+  });
+}
+
+export function openIllness(existing) {
+  return openSheet('Choroba', (close) => {
+    const name = field({ label: 'Názov', name: 'illness', value: existing?.data.name ?? '', placeholder: 'Napr. nádcha, zápal ucha' });
+    const start = timeField('Začiatok', existing?.ts ?? Date.now(), 'start');
+    const end = timeField('Koniec (prázdne = trvá)', existing?.data.end ?? null, 'end');
+    const extra = existing && existing.data.end === null
+      ? [h('button', { type: 'button', class: 'btn', onclick: async () => {
+        try { await save(makeEvent('illness', existing.ts, { name: existing.data.name, end: Math.max(Date.now(), existing.ts) }, { id: existing.id })); close(); } catch { toast('Nepodarilo sa uložiť'); }
+      } }, 'Ukončiť chorobu')]
+      : [];
+    return [...name.nodes, ...start.nodes, ...end.nodes, ...extra, ...footer(existing, close, (commit) => {
+      const n = name.input.value.trim();
+      if (!n) name.setError('Zadajte názov.');
+      const s = needTime(start);
+      const e = end.input.value ? fromLocalInput(end.input.value) : null;
+      if (s !== null && e !== null && !(e >= s)) return end.setError('Koniec musí byť po začiatku.');
+      if (n && s !== null) commit(makeEvent('illness', s, { name: n, end: e }, existing ? { id: existing.id } : {}));
+    })];
+  });
+}
+
+// Chooser opened by "Pridať chorobu alebo teplotu".
+export function openIllnessOrTemp() {
+  return openSheet('Pridať', (close) => [h('div', { class: 'list' },
+    ...[['Choroba', openIllness, 'temp'], ['Teplota', openTemp, 'temp']].map(([label, open]) =>
+      h('button', { type: 'button', class: 'row', onclick: () => { close(); open(); } }, h('span', { class: 'row-body' }, h('span', { class: 'row-title' }, label)))))]);
+}
+
 export function openEdit(e) {
   if (e.type === 'feed') return openFeed(e);
   if (e.type === 'sleep') return openSleepEdit(e);
   if (e.type === 'diaper') return openDiaper(e);
   if (e.type === 'measure') return openMeasure(e);
+  if (e.type === 'med') return openMed(e);
+  if (e.type === 'illness') return openIllness(e);
+  if (e.type === 'temp') return openTemp(e);
   return null;
 }

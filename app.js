@@ -1,6 +1,7 @@
 import { getSetting } from './db.js';
 import { load } from './store.js';
 import { renderToday } from './views/today.js';
+import { renderHealth } from './views/health.js';
 
 const ICONS = {
   today: '<path d="M3 11 12 3l9 8M5 10v10h14V10"/>',
@@ -12,7 +13,7 @@ const ICONS = {
 const TITLES = { today: 'Dnes', history: 'História', charts: 'Grafy', health: 'Zdravie', more: 'Viac' };
 
 // Screens: (root) => optional cleanup function, called when the route changes.
-export const views = { today: renderToday };
+export const views = { today: renderToday, health: renderHealth };
 let cleanup;
 
 const head = document.getElementById('head');
@@ -24,8 +25,9 @@ const routeName = () => {
   return r in TITLES ? r : 'today';
 };
 
+const SUBTITLES = { health: 'lieky a choroby', more: 'nastavenia' };
 function subtitle(route) {
-  if (route !== 'today') return '';
+  if (route !== 'today') return SUBTITLES[route] ?? '';
   const s = new Date().toLocaleDateString('sk-SK', { weekday: 'long', day: 'numeric', month: 'long' });
   return s.charAt(0).toUpperCase() + s.slice(1);
 }

@@ -151,4 +151,10 @@ assert.equal(F.describe(sleep(NOW - 95 * 60000, NOW)).sub, '1 h 35 min');
 assert.equal(F.describe(L.makeEvent('measure', NOW, { kg: 7.4, cm: 66 })).sub, '7,4 kg · 66 cm');
 assert.equal(F.describe(L.makeEvent('diaper', NOW, { kind: 'both' })).sub, 'obe');
 
+assert.equal(F.daySpan(t(22, 23), t(22, 1)), 1);
+assert.equal(F.daySpan(t(20), t(22)), 3);
+assert.equal(F.daysLabel(1), '1 deň');
+assert.equal(F.daysLabel(3), '3 dni');
+assert.equal(F.daysLabel(7), '7 dní');
+
 console.log('ok');

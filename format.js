@@ -25,7 +25,14 @@ export function toLocalInput(ts) {
 }
 export const fromLocalInput = (s) => new Date(s).getTime();
 
-const SIDE = { L: 'ľavý', R: 'pravý', both: 'oba' };
+// Calendar days from start to end inclusive (same day = 1), local time.
+export function daySpan(startTs, endTs) {
+  const midnight = (ts) => { const d = new Date(ts); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+  return Math.round((midnight(endTs) - midnight(startTs)) / 86400000) + 1;
+}
+export const daysLabel = (n) => (n === 1 ? '1 deň' : n >= 2 && n <= 4 ? `${n} dni` : `${n} dní`);
+
+const SIDE ={ L: 'ľavý', R: 'pravý', both: 'oba' };
 const DIAPER = { wet: 'mokrá', dirty: 'veľká', both: 'obe' };
 
 // {icon, title, sub, value} for a list row.
