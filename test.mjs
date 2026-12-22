@@ -158,3 +158,14 @@ assert.equal(F.daysLabel(3), '3 dni');
 assert.equal(F.daysLabel(7), '7 dní');
 
 console.log('ok');
+
+// release consistency: VERSION matches sw.js, every precached file exists
+{
+  const fs = await import('node:fs');
+  const sw = fs.readFileSync('sw.js', 'utf8');
+  assert.equal(sw.match(/const VERSION = '([^']+)'/)[1], fs.readFileSync('VERSION', 'utf8').trim());
+  for (const f of [...sw.match(/const FILES = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1])) {
+    if (f !== './') assert.ok(fs.existsSync(f), `precache missing: ${f}`);
+  }
+  console.log('release ok');
+}

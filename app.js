@@ -63,6 +63,7 @@ export async function applyTheme() {
 dark.addEventListener('change', applyTheme);
 
 addEventListener('hashchange', render);
+navigator.serviceWorker?.register('sw.js');
 navigator.storage?.persist?.();
 applyTheme();
 load().finally(render);
