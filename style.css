@@ -217,3 +217,7 @@ button.row { cursor: pointer; }
   .sheet { animation: rise 220ms var(--ease); }
   @keyframes rise { from { transform: translateY(24px); opacity: 0; } }
 }
+.chart-table summary { display: flex; align-items: center; min-height: 44px; font-size: 13px; color: var(--text-muted); cursor: pointer; }
+.chart-table table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.chart-table td { padding: var(--space-2) 0; border-top: 1px solid var(--border); }
+.chart-table td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
