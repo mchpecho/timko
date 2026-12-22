@@ -1,0 +1,154 @@
+import assert from 'node:assert/strict';
+import * as L from './logic.js';
+import * as F from './format.js';
+
+const t = (d, h = 12, m = 0) => new Date(2026, 11, d, h, m).getTime();
+const NOW = t(22, 15);
+const solid = (food, ts) => L.makeEvent('feed', ts, { kind: 'solid', food });
+const med = (name, ts, dose = 1, unit = 'kvapka') => L.makeEvent('med', ts, { name, dose, unit });
+const sleep = (a, b) => L.makeEvent('sleep', a, { end: b });
+
+// parseNumber
+assert.equal(L.parseNumber('4,2'), 4.2);
+assert.equal(L.parseNumber(' 7.5 '), 7.5);
+assert.equal(L.parseNumber('0'), null);
+assert.equal(L.parseNumber('-1'), null);
+assert.equal(L.parseNumber('abc'), null);
+assert.equal(L.parseNumber(''), null);
+
+// makeEvent: valid
+assert.ok(L.makeEvent('feed', NOW, { kind: 'bottle', ml: 180 }));
+assert.ok(L.makeEvent('feed', NOW, { kind: 'breast', side: 'L', minutes: 12 }));
+assert.equal(solid(' Mrkva ', NOW).data.food, 'Mrkva');
+assert.ok(L.makeEvent('feed', NOW, { kind: 'solid', food: 'Mrkva', amount: 4, unit: 'lyžičky', reaction: 'bez reakcie' }));
+assert.ok(sleep(NOW, null));
+assert.ok(L.makeEvent('diaper', NOW, { kind: 'wet' }));
+assert.ok(L.makeEvent('measure', NOW, { kg: 7.4, cm: 66 }));
+assert.ok(med('Vitamín D', NOW));
+assert.ok(L.makeEvent('illness', NOW, { name: 'Nádcha', end: null }));
+assert.ok(L.makeEvent('temp', NOW, { c: 37.4 }));
+
+// makeEvent: invalid
+assert.equal(L.makeEvent('feed', NOW, { kind: 'bottle', ml: 0 }), null);
+assert.equal(L.makeEvent('feed', NOW, { kind: 'bottle', ml: 5000 }), null);
+assert.equal(L.makeEvent('feed', NOW, { kind: 'bottle', ml: 'x' }), null);
+assert.equal(L.makeEvent('feed', NOW, { kind: 'breast', side: 'X', minutes: 5 }), null);
+assert.equal(solid('   ', NOW), null);
+assert.equal(L.makeEvent('feed', NOW, { kind: 'solid', food: 'Mrkva', amount: -1, unit: 'g' }), null);
+assert.equal(sleep(NOW, NOW - 1), null);
+assert.equal(L.makeEvent('diaper', NOW, { kind: 'dry' }), null);
+assert.equal(L.makeEvent('measure', NOW, {}), null);
+assert.equal(L.makeEvent('measure', NOW, { kg: 41 }), null);
+assert.equal(med('', NOW), null);
+assert.equal(med('x'.repeat(61), NOW), null);
+assert.equal(med('Nurofen', NOW, 0, 'ml'), null);
+assert.equal(L.makeEvent('temp', NOW, { c: 50 }), null);
+assert.equal(L.makeEvent('nope', NOW, {}), null);
+assert.equal(L.makeEvent('diaper', NaN, { kind: 'wet' }), null);
+
+// makeEvent: whitelist and opts
+const clean = L.makeEvent('diaper', NOW, { kind: 'wet', evil: 1 }, { id: 'abc', upd: 5 });
+assert.deepEqual(clean.data, { kind: 'wet' });
+assert.equal(clean.id, 'abc');
+assert.equal(clean.upd, 5);
+
+// days
+assert.equal(L.dayKey(t(22, 23, 59)), '2026-12-22');
+assert.equal(L.isToday(t(21, 23), NOW), false);
+assert.equal(L.isToday(t(22, 0, 1), NOW), true);
+const g = L.groupByDay([solid('a', t(21)), solid('b', t(22)), solid('c', t(22, 8))]);
+assert.deepEqual([...g.keys()].sort(), ['2026-12-21', '2026-12-22']);
+assert.equal(g.get('2026-12-22').length, 2);
+
+// runningSleep
+const done = sleep(t(22, 9), t(22, 10));
+const running = sleep(t(22, 14), null);
+assert.equal(L.runningSleep([done, running]), running);
+assert.equal(L.runningSleep([done]), undefined);
+
+// recentNames / suggest
+const foods = [solid('Mrkva', t(1)), solid('Jablko', t(2)), solid('Ryža', t(3)), solid('mrkva', t(4)), solid('Tekvica', t(5)), solid('Hruška', t(6)), solid('Brokolica', t(7)), solid('Broskyňa', t(8))];
+foods.push(L.makeEvent('feed', t(9), { kind: 'bottle', ml: 100 }));
+const rec = L.recentNames(foods, 'solid');
+assert.equal(rec.length, 5);
+assert.deepEqual(rec, ['Broskyňa', 'Brokolica', 'Hruška', 'Tekvica', 'mrkva']);
+assert.deepEqual(L.suggest(foods, 'solid', 'bro'), ['Broskyňa', 'Brokolica']);
+assert.deepEqual(L.suggest(foods, 'solid', 'broskyna'), ['Broskyňa']);
+assert.equal(L.suggest(foods, 'solid', '').length, 7);
+const meds = [med('Vitamín D', t(1)), med('Nurofen', t(2), 5, 'ml'), med('Vitamín D', t(3))];
+assert.deepEqual(L.suggest(meds, 'med', 'vitamin d'), ['Vitamín D']);
+assert.deepEqual(L.recentNames(meds, 'med'), ['Vitamín D', 'Nurofen']);
+
+// lastGiven
+assert.equal(L.lastGiven(meds, 'nurofen').data.dose, 5);
+assert.equal(L.lastGiven(meds, 'vitamín d').ts, t(3));
+assert.equal(L.lastGiven(meds, 'iný'), undefined);
+
+// dailyTotals
+const milk = [L.makeEvent('feed', t(22, 8), { kind: 'bottle', ml: 100 }), L.makeEvent('feed', t(22, 12), { kind: 'bottle', ml: 200 }),
+  L.makeEvent('feed', t(21, 9), { kind: 'bottle', ml: 300 }), L.makeEvent('feed', t(22, 9), { kind: 'breast', side: 'L', minutes: 10 })];
+assert.deepEqual(L.dailyTotals(milk, 'milk', 3, NOW), [
+  { key: '2026-12-20', value: 0 }, { key: '2026-12-21', value: 300 }, { key: '2026-12-22', value: 300 }]);
+const sl = [sleep(t(22, 10), t(22, 11, 30)), sleep(t(22, 14), null)];
+assert.equal(L.dailyTotals(sl, 'sleep', 1, NOW)[0].value, 90);
+
+// wakeWindowMin
+const ws = [sleep(t(22, 10), t(22, 11)), sleep(t(22, 13), t(22, 14))];
+assert.deepEqual(L.wakeWindowMin(ws, NOW), { current: 60, average: 120 });
+assert.deepEqual(L.wakeWindowMin([...ws, sleep(t(22, 14, 30), null)], NOW).current, null);
+assert.deepEqual(L.wakeWindowMin([], NOW), { current: null, average: null });
+
+// toCsv
+assert.equal(L.toCsv([]), 'id,type,time_iso,details');
+const csv = L.toCsv([solid('a,b', NOW)]).split('\n');
+assert.equal(csv.length, 2);
+assert.ok(csv[1].includes('"'));
+
+// export / import
+const evs = [solid('Mrkva', t(20)), med('Vitamín D', t(21))];
+const round = L.parseImport(L.exportJson(evs));
+assert.equal(round.skipped, 0);
+assert.deepEqual(round.events, evs);
+assert.deepEqual(L.parseImport(L.exportJson([])), { events: [], skipped: 0 });
+assert.ok(L.parseImport('not json').error);
+assert.ok(L.parseImport(JSON.stringify({ app: 'other', version: 1, events: [] })).error);
+assert.ok(L.parseImport(JSON.stringify({ app: 'timko', version: 2, events: [] })).error);
+const mixed = JSON.parse(L.exportJson(evs));
+mixed.events.push({ id: 123, type: 'diaper', ts: NOW, upd: 1, data: { kind: 'wet' } });
+mixed.events.push({ id: 'x', type: 'feed', ts: 'zajtra', upd: 1, data: { kind: 'bottle', ml: 10 } });
+mixed.events.push({ id: 'y', type: 'med', ts: NOW, upd: 1, data: { name: 'z'.repeat(100), dose: 1, unit: 'ml' } });
+mixed.events.push(null);
+const imp = L.parseImport(JSON.stringify(mixed));
+assert.equal(imp.events.length, 2);
+assert.equal(imp.skipped, 4);
+
+// mergeEvents
+const a = L.makeEvent('diaper', t(20), { kind: 'wet' }, { id: 'a', upd: 1 });
+const a2 = L.makeEvent('diaper', t(20), { kind: 'dirty' }, { id: 'a', upd: 2 });
+const b = L.makeEvent('diaper', t(21), { kind: 'wet' }, { id: 'b', upd: 1 });
+const m = L.mergeEvents([a], [a2, b]);
+assert.equal(m.length, 2);
+assert.equal(m.find((e) => e.id === 'a').data.kind, 'dirty');
+assert.equal(L.mergeEvents([a2], [a]).find((e) => e.id === 'a').data.kind, 'dirty');
+assert.equal(L.mergeEvents([a, b], [a, b]).length, 2);
+
+// format.js
+assert.equal(F.fmtNum(7.4), '7,4');
+assert.equal(F.fmtDur(0), '0 min');
+assert.equal(F.fmtDur(59), '59 min');
+assert.equal(F.fmtDur(60), '1 h');
+assert.equal(F.fmtDur(130), '2 h 10 min');
+assert.equal(F.fmtDur(1500), '1 d 1 h');
+assert.equal(F.ago(NOW - 30000, NOW), 'práve teraz');
+assert.equal(F.ago(NOW - 130 * 60000, NOW), 'pred 2 h 10 min');
+assert.match(F.fmtTime(t(22, 14, 20)), /^0?14:20$/);
+assert.equal(F.fromLocalInput(F.toLocalInput(t(22, 14, 20))), t(22, 14, 20));
+assert.deepEqual(F.describe(L.makeEvent('feed', NOW, { kind: 'bottle', ml: 180 })).sub, '180 ml');
+assert.equal(F.describe(solid('Mrkva', NOW)).sub, 'Mrkva');
+assert.equal(F.describe(L.makeEvent('feed', NOW, { kind: 'solid', food: 'Mrkva', amount: 4, unit: 'lyžičky' })).sub, 'Mrkva · 4 lyžičky');
+assert.equal(F.describe(sleep(NOW, null)).sub, 'prebieha');
+assert.equal(F.describe(sleep(NOW - 95 * 60000, NOW)).sub, '1 h 35 min');
+assert.equal(F.describe(L.makeEvent('measure', NOW, { kg: 7.4, cm: 66 })).sub, '7,4 kg · 66 cm');
+assert.equal(F.describe(L.makeEvent('diaper', NOW, { kind: 'both' })).sub, 'obe');
+
+console.log('ok');
