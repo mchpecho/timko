@@ -1,0 +1,5 @@
+docs/development/
+node_modules/
+*.csv
+timko.json
+.env
