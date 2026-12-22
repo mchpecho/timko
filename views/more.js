@@ -1,0 +1,81 @@
+import { h, field, toggleGroup, toast } from '../ui.js';
+import { getEvents, load } from '../store.js';
+import { getSetting, setSetting, replaceAll } from '../db.js';
+import { exportJson, toCsv, parseImport, mergeEvents, dayKey } from '../logic.js';
+import { fmtDate } from '../format.js';
+import { applyTheme } from '../app.js';
+
+const MAX_IMPORT_BYTES = 20 * 1024 * 1024;
+const BACKUP_REMINDER_DAYS = 14;
+
+async function saveFile(name, mime, text) {
+  const file = new File([text], name, { type: mime });
+  if (navigator.canShare?.({ files: [file] })) {
+    await navigator.share({ files: [file] });
+    return;
+  }
+  const a = h('a', { href: URL.createObjectURL(file), download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+
+export function renderMore(root) {
+  let alive = true;
+  const draw = async () => {
+    const [name, birth, sex, theme, lastBackup] = await Promise.all(['name', 'birth', 'sex', 'theme', 'lastBackup'].map(getSetting));
+    if (!alive) return;
+    const stale = getEvents().length > 0 && (!lastBackup || Date.now() - lastBackup > BACKUP_REMINDER_DAYS * 86400000);
+
+    const nameF = field({ label: 'Meno', name: 'child-name', value: name ?? '' });
+    nameF.input.maxLength = 40;
+    nameF.input.addEventListener('change', () => setSetting('name', nameF.input.value.trim()));
+    const birthF = field({ label: 'Dátum narodenia', name: 'child-birth', type: 'date', value: birth ?? '' });
+    birthF.input.max = dayKey(Date.now());
+    birthF.input.addEventListener('change', () => setSetting('birth', birthF.input.value || null));
+
+    const exportBackup = async () => {
+      try {
+        await saveFile(`timko-${dayKey(Date.now())}.json`, 'application/json', exportJson(getEvents()));
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+        toast('Zálohu sa nepodarilo uložiť.');
+        return;
+      }
+      await setSetting('lastBackup', Date.now());
+      draw();
+    };
+    const exportCsv = async () => {
+      try { await saveFile(`timko-${dayKey(Date.now())}.csv`, 'text/csv', toCsv(getEvents())); } catch (err) { if (err.name !== 'AbortError') toast('Súbor sa nepodarilo uložiť.'); }
+    };
+    const picker = h('input', { type: 'file', accept: 'application/json,.json', hidden: true, 'aria-label': 'Súbor zálohy' });
+    picker.addEventListener('change', async () => {
+      const file = picker.files[0];
+      picker.value = '';
+      if (!file) return;
+      if (file.size > MAX_IMPORT_BYTES) return toast('Súbor je príliš veľký.');
+      const result = parseImport(await file.text());
+      if (result.error) return toast('Súbor nie je záloha Timko.');
+      const before = getEvents();
+      const merged = mergeEvents(before, result.events);
+      try { await replaceAll(merged); } catch { return toast('Import sa nepodaril, údaje ostali nezmenené.'); }
+      await load();
+      toast(`Pridané záznamy: ${merged.length - before.length}, preskočené: ${result.skipped}`);
+    });
+
+    root.replaceChildren(
+      h('div', { class: 'section-head' }, h('h2', {}, 'Dieťa')),
+      h('div', { class: 'card' }, ...nameF.nodes, ...birthF.nodes,
+        h('p', { class: 'field-label' }, 'Pohlavie'),
+        toggleGroup('segmented', '', [['boys', 'Chlapec'], ['girls', 'Dievča']], sex, (v) => setSetting('sex', v))),
+      h('div', { class: 'section-head' }, h('h2', {}, 'Vzhľad')),
+      toggleGroup('segmented', '', [['light', 'Svetlý'], ['dark', 'Tmavý'], ['system', 'Systém']], theme ?? 'light', async (v) => { await setSetting('theme', v); applyTheme(); }),
+      h('div', { class: 'section-head' }, h('h2', {}, 'Záloha'), h('span', {}, lastBackup ? `posledná ${fmtDate(lastBackup)}` : 'zatiaľ žiadna')),
+      ...(stale ? [h('div', { class: 'card' }, h('strong', {}, `Zálohu ste nerobili ${lastBackup ? `viac ako ${BACKUP_REMINDER_DAYS} dní` : 'ešte ani raz'}`))] : []),
+      h('button', { type: 'button', class: 'btn', onclick: exportBackup }, 'Exportovať zálohu'),
+      h('button', { type: 'button', class: 'btn btn-ghost', onclick: () => picker.click() }, 'Importovať zálohu'),
+      h('button', { type: 'button', class: 'btn btn-ghost', onclick: exportCsv }, 'Exportovať CSV'),
+      picker);
+  };
+  draw();
+  return () => { alive = false; };
+}
