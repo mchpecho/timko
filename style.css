@@ -151,6 +151,7 @@ button.row { cursor: pointer; }
 
 /* quick actions */
 .actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3); margin-bottom: var(--space-4); text-align: center; }
+.actions--3 { grid-template-columns: repeat(3, 1fr); }
 .action { border: 0; background: none; font-size: 12px; font-weight: 500; }
 .action-box { width: 64px; height: 64px; margin: 0 auto var(--space-1); border-radius: 20px; background: var(--surface); border: 1px solid var(--border); display: grid; place-items: center; }
 .action-box .icon { width: 24px; height: 24px; }

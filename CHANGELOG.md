@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+- Zdravie: tri tlačidlá (Lieky, Choroba, Zúbky) a spoločný zoznam záznamov pod nimi.
+- Zúbky sa vyberajú v okne s diagramom, odtiaľ sa pokračuje zadaním dátumu.
+
 ## 1.1.0
 - Zúbky: diagram mliečnych zúbkov v Zdravie, zápis dátumu objavenia.
 - Pastelové štvorce s ikonou podľa druhu záznamu.

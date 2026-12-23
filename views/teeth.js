@@ -1,5 +1,6 @@
-import { h } from '../ui.js';
+import { h, openSheet } from '../ui.js';
 import { teethState } from '../logic.js';
+import { getEvents } from '../store.js';
 import { toothLabel } from '../format.js';
 import { openTooth } from '../sheets.js';
 
@@ -15,7 +16,7 @@ const svg = (tag, attrs = {}, ...kids) => {
 const SIZE = { 1: [24, 32], 2: [21, 30], 3: [22, 30], 4: [26, 30], 5: [27, 30] };
 
 // Two arches of 10 teeth; the child's right side is on the viewer's left, like a dental chart.
-export function teethDiagram(events) {
+function teethDiagram(events, onPick) {
   const state = teethState(events);
   const chart = svg('svg', { class: 'teeth', viewBox: '0 10 300 320', role: 'group', 'aria-label': 'Zúbky' });
   for (const upper of [true, false]) {
@@ -28,7 +29,7 @@ export function teethDiagram(events) {
         const [w, hh] = SIZE[n];
         const key = `${upper ? 'h' : 'd'}${side < 0 ? 'P' : 'L'}${n}`;
         const found = state.get(key);
-        const open = () => openTooth(key, found);
+        const open = () => onPick(key, found);
         const tooth = svg('rect', {
           class: found ? 'tooth on' : 'tooth', x: x - w / 2, y: y - hh / 2, width: w, height: hh, rx: 9,
           transform: `rotate(${(upper ? 1 : -1) * side * (t * 180) / Math.PI} ${x} ${y})`,
@@ -41,5 +42,15 @@ export function teethDiagram(events) {
     }
   }
   chart.append(svg('text', { x: 150, y: 140, 'text-anchor': 'middle' }, 'Horná čeľusť'), svg('text', { x: 150, y: 210, 'text-anchor': 'middle' }, 'Dolná čeľusť'));
-  return { node: h('div', { class: 'card' }, chart), count: state.size };
+  return chart;
+}
+
+export const teethCount = (events) => teethState(events).size;
+
+// Sheet with the mouth diagram; tapping a tooth continues in that tooth's date sheet.
+export function openTeeth() {
+  const events = getEvents();
+  return openSheet(`Zúbky · ${teethCount(events)} z 20`, (close) => [
+    teethDiagram(events, (key, found) => { close(); openTooth(key, found); }),
+    h('button', { type: 'button', class: 'btn btn-ghost', onclick: close }, 'Zavrieť')]);
 }

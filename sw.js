@@ -1,5 +1,5 @@
 // Offline shell: cache-first. Bump VERSION in sync with the VERSION file on every release, otherwise old files stay cached.
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const CACHE = `timko-${VERSION}`;
 const FILES = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'app.js', 'db.js', 'store.js', 'logic.js', 'format.js', 'ui.js', 'sheets.js', 'who.js',
