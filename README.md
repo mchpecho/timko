@@ -45,6 +45,14 @@ Aktualizácia appky dáta nemení.
 2. Zdieľať, potom Pridať na plochu.
 3. Spúšťaj appku z ikony na ploche.
 
+## Inštalácia na Android
+
+1. Otvor adresu appky v Chrome.
+2. Menu (tri bodky), potom Inštalovať aplikáciu (alebo Pridať na plochu).
+3. Spúšťaj appku z ikony.
+
+Na Androide Chrome pri inštalovanej appke údaje webu bežne nemaže. Záloha cez Viac je aj tak potrebná, napríklad pri výmene telefónu.
+
 ## Vývoj
 
 Bez frameworku a bez build kroku (HTML, CSS, JavaScript moduly).
