@@ -157,8 +157,8 @@ assert.equal(F.fromLocalInput(F.toLocalInput(t(22, 14, 20))), t(22, 14, 20));
 assert.deepEqual(F.describe(L.makeEvent('feed', NOW, { kind: 'bottle', ml: 180 })).sub, '180 ml');
 assert.equal(F.describe(solid('Mrkva', NOW)).sub, 'Mrkva');
 assert.equal(F.describe(L.makeEvent('feed', NOW, { kind: 'solid', food: 'Mrkva', amount: 4, unit: 'lyžičky' })).sub, 'Mrkva · 4 lyžičky');
-assert.equal(F.describe(sleep(NOW, null)).sub, `prebieha · od ${F.fmtTime(NOW)}`);
-assert.equal(F.describe(sleep(NOW - 95 * 60000, NOW)).sub, `1 h 35 min · od ${F.fmtTime(NOW - 95 * 60000)} do ${F.fmtTime(NOW)}`);
+assert.equal(F.describe(sleep(NOW, null)).sub, 'prebieha');
+assert.equal(F.describe(sleep(NOW - 95 * 60000, NOW)).sub, `1 h 35 min · do ${F.fmtTime(NOW)}`);
 assert.equal(F.describe(L.makeEvent('measure', NOW, { kg: 7.4, cm: 66 })).sub, '7,4 kg · 66 cm');
 assert.equal(F.describe(L.makeEvent('diaper', NOW, { kind: 'both' })).sub, 'obe');
 
