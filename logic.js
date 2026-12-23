@@ -183,7 +183,7 @@ export function parseImport(text) {
   } catch {
     return { error: 'Súbor nie je platný.' };
   }
-  if (!obj || obj.app !== 'timko') return { error: 'Súbor nie je export z aplikácie Timko.' };
+  if (!obj || obj.app !== 'timko') return { error: 'Súbor nie je export z tejto aplikácie.' };
   if (obj.version !== 1) return { error: 'Súbor je z inej verzie aplikácie.' };
   if (!Array.isArray(obj.events)) return { error: 'Súbor neobsahuje záznamy.' };
   const events = [];

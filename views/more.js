@@ -35,7 +35,7 @@ export function renderMore(root) {
 
     const exportBackup = async () => {
       try {
-        await saveFile(`timko-${dayKey(Date.now())}.json`, 'application/json', exportJson(getEvents()));
+        await saveFile(`baby-tracker-${dayKey(Date.now())}.json`, 'application/json', exportJson(getEvents()));
       } catch (err) {
         if (err.name === 'AbortError') return;
         toast('Zálohu sa nepodarilo uložiť.');
@@ -45,7 +45,7 @@ export function renderMore(root) {
       draw();
     };
     const exportCsv = async () => {
-      try { await saveFile(`timko-${dayKey(Date.now())}.csv`, 'text/csv', toCsv(getEvents())); } catch (err) { if (err.name !== 'AbortError') toast('Súbor sa nepodarilo uložiť.'); }
+      try { await saveFile(`baby-tracker-${dayKey(Date.now())}.csv`, 'text/csv', toCsv(getEvents())); } catch (err) { if (err.name !== 'AbortError') toast('Súbor sa nepodarilo uložiť.'); }
     };
     const picker = h('input', { type: 'file', accept: 'application/json,.json', hidden: true, 'aria-label': 'Súbor zálohy' });
     picker.addEventListener('change', async () => {
@@ -54,7 +54,7 @@ export function renderMore(root) {
       if (!file) return;
       if (file.size > MAX_IMPORT_BYTES) return toast('Súbor je príliš veľký.');
       const result = parseImport(await file.text());
-      if (result.error) return toast('Súbor nie je záloha Timko.');
+      if (result.error) return toast('Súbor nie je záloha.');
       const before = getEvents();
       const merged = mergeEvents(before, result.events);
       try { await replaceAll(merged); } catch { return toast('Import sa nepodaril, údaje ostali nezmenené.'); }
