@@ -146,16 +146,19 @@ export function dailyTotals(events, kind, days, now) {
   return [...totals].map(([key, value]) => ({ key, value: Math.round(value) }));
 }
 
-export function wakeWindowMin(events, now) {
-  if (runningSleep(events)) return { current: null, average: wakeAverage(events) };
+// mode 'all' counts every gap between sleeps; 'day' skips gaps that start at a night wake-up.
+// shortcut: night is fixed at 21:00-06:00 wake-ups, make it a setting if families disagree.
+export function wakeWindowMin(events, now, mode = 'all') {
   const done = completedSleeps(events);
   const last = done[done.length - 1];
-  return { current: last ? Math.round((now - last.data.end) / 60000) : null, average: wakeAverage(events) };
+  const current = runningSleep(events) || !last ? null : Math.round((now - last.data.end) / 60000);
+  return { current, average: wakeAverage(done, mode) };
 }
 const completedSleeps = (events) => events.filter((e) => e.type === 'sleep' && e.data.end !== null).sort((a, b) => a.ts - b.ts);
-function wakeAverage(events) {
-  const s = completedSleeps(events);
-  const gaps = s.slice(1).map((e, i) => (e.ts - s[i].data.end) / 60000).filter((g) => g >= 0);
+const isNight = (ts) => { const h = new Date(ts).getHours(); return h >= 21 || h < 6; };
+function wakeAverage(sleeps, mode) {
+  const gaps = sleeps.slice(1).map((e, i) => ({ from: sleeps[i].data.end, min: (e.ts - sleeps[i].data.end) / 60000 }))
+    .filter((g) => g.min >= 0 && (mode !== 'day' || !isNight(g.from))).map((g) => g.min);
   return gaps.length ? Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length) : null;
 }
 

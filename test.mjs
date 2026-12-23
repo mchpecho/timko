@@ -97,6 +97,11 @@ const ws = [sleep(t(22, 10), t(22, 11)), sleep(t(22, 13), t(22, 14))];
 assert.deepEqual(L.wakeWindowMin(ws, NOW), { current: 60, average: 120 });
 assert.deepEqual(L.wakeWindowMin([...ws, sleep(t(22, 14, 30), null)], NOW).current, null);
 assert.deepEqual(L.wakeWindowMin([], NOW), { current: null, average: null });
+// night wake-ups (wake-up 21:00-06:00) are left out of the day-only average
+const nw = [sleep(t(20, 22), t(21, 2)), sleep(t(21, 2, 30), t(21, 6, 30)), sleep(t(21, 9), t(21, 10))];
+assert.equal(L.wakeWindowMin(nw, NOW).average, 90);
+assert.equal(L.wakeWindowMin(nw, NOW, 'day').average, 150);
+assert.equal(L.wakeWindowMin(nw, NOW, 'day').current, L.wakeWindowMin(nw, NOW).current);
 
 // toCsv
 assert.equal(L.toCsv([]), 'id,type,time_iso,details');

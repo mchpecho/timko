@@ -117,15 +117,16 @@ function growthCard(events, birth, sex, metric) {
 const dayOf = (ts) => { const d = new Date(ts); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 
 export function renderCharts(root) {
-  let days = 7, metric = 'weight', birth, sex, alive = true;
+  let days = 7, wake = 'all', metric = 'weight', birth, sex, alive = true;
   const draw = () => {
     if (!alive) return;
     const events = getEvents(), now = Date.now();
     const milk = dailyTotals(events, 'milk', days, now), sleep = dailyTotals(events, 'sleep', days, now);
-    const { current, average } = wakeWindowMin(events, now);
+    const { current, average } = wakeWindowMin(events, now, wake);
     const stat = (label, value) => h('div', {}, h('small', {}, label), h('strong', {}, value));
     root.replaceChildren(
       toggleGroup('segmented', '', [[7, '7 dní'], [30, '30 dní'], [90, '90 dní']], days, (v) => { days = v; draw(); }),
+      toggleGroup('segmented', '', [['day', 'Bdelé okno: deň'], ['all', 'Deň a noc']], wake, (v) => { wake = v; draw(); }),
       h('div', { class: 'stats' }, stat('Bdelé okno teraz', current == null ? '—' : fmtDur(current)), stat('Priemerné bdelé okno', average == null ? '—' : fmtDur(average))),
       barChart('Mlieko za deň', milk, (v) => `${Math.round(v)} ml`, (v) => String(Math.round(v))),
       barChart('Spánok za deň', sleep, (v) => fmtDur(v), (v) => `${fmtNum(v / 60)} h`, 60),
