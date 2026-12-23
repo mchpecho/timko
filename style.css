@@ -248,6 +248,6 @@ button.row { cursor: pointer; }
 /* teeth diagram */
 .teeth { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto; }
 .teeth text { font: 11px var(--font); fill: var(--text-muted); }
-.tooth { fill: none; stroke: var(--icon-muted); stroke-width: 2; stroke-dasharray: 4 3; cursor: pointer; }
+.tooth { fill: none; pointer-events: all; stroke: var(--icon-muted); stroke-width: 2; stroke-dasharray: 4 3; cursor: pointer; }
 .tooth.on { fill: var(--tooth); stroke: var(--text); stroke-width: 2.5; stroke-dasharray: none; }
 .tooth:focus-visible { outline: none; stroke: var(--primary); stroke-width: 4; }

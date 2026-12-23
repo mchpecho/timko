@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.2
+- Oprava: zúbok v diagrame reaguje na ťuknutie v celej ploche, nielen na obryse.
+
 ## 1.2.1
 - Oprava: v paneli lieku sa už nezobrazuje text „null“.
 - Jednotka lieku sa vyberá z ponuky (ml, mg, µg, g, kvapky, tableta, čapík).
