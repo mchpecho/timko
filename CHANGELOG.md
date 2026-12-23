@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1
+- Oprava: v paneli lieku sa už nezobrazuje text „null“.
+- Jednotka lieku sa vyberá z ponuky (ml, mg, µg, g, kvapky, tableta, čapík).
+- Predvyplnená dávka má desatinnú čiarku.
+
 ## 1.2.0
 - Zdravie: tri tlačidlá (Lieky, Choroba, Zúbky) a spoločný zoznam záznamov pod nimi.
 - Zúbky sa vyberajú v okne s diagramom, odtiaľ sa pokračuje zadaním dátumu.

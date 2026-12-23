@@ -69,7 +69,7 @@ export function openSheet(title, build) {
     else if (!ev.shiftKey && document.activeElement === last) { first.focus(); ev.preventDefault(); }
   }
   scrim.addEventListener('click', close);
-  sheet.append(h('div', { class: 'sheet-grab' }), heading, ...build(close));
+  sheet.append(h('div', { class: 'sheet-grab' }), heading, ...build(close).filter(Boolean));
   app.inert = true;
   document.body.append(scrim, sheet);
   document.addEventListener('keydown', onKey);

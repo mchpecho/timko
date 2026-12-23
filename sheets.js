@@ -2,7 +2,7 @@
 import { h, openSheet, field, toggleGroup, toast } from './ui.js';
 import { makeEvent, parseNumber, recentNames, suggest, runningSleep, lastGiven, isToday } from './logic.js';
 import { getEvents, save, remove } from './store.js';
-import { toLocalInput, fromLocalInput, fmtDate, fmtTime, ago, toothLabel } from './format.js';
+import { toLocalInput, fromLocalInput, fmtDate, fmtTime, ago, toothLabel, fmtNum } from './format.js';
 
 function timeField(label, ts, name = 'time') {
   return field({ label, name, type: 'datetime-local', value: ts === null ? '' : toLocalInput(ts) });
@@ -199,13 +199,21 @@ export function openSleepEdit(existing) {
   });
 }
 
+const MED_UNITS = ['ml', 'mg', 'µg', 'g', 'kvapky', 'tableta', 'čapík'];
+
 export function openMed(existing) {
   const d = existing?.data ?? {};
   const events = getEvents();
   return openSheet('Liek alebo vitamín', (close) => {
     const lastAny = events.find((e) => e.type === 'med');
-    const dose = field({ label: 'Dávka', name: 'dose', inputmode: 'decimal', value: d.dose ?? '' });
-    const unit = field({ label: 'Jednotka', name: 'unit', value: d.unit ?? lastAny?.data.unit ?? 'ml' });
+    const dose = field({ label: 'Dávka', name: 'dose', inputmode: 'decimal', value: d.dose == null ? '' : fmtNum(d.dose) });
+    let unit = d.unit ?? lastAny?.data.unit ?? 'ml';
+    const unitBox = h('div');
+    const drawUnits = () => {
+      const options = [...MED_UNITS, ...(MED_UNITS.includes(unit) ? [] : [unit])];
+      unitBox.replaceChildren(toggleGroup('chips', 'chip', options.map((u) => [u, u]), unit, (v) => { unit = v; }));
+    };
+    drawUnits();
     const hint = h('p', { class: 'hint', hidden: true });
     const showLast = (text) => {
       const last = text ? lastGiven(events.filter((e) => e.id !== existing?.id), text) : undefined;
@@ -216,27 +224,25 @@ export function openMed(existing) {
       label: 'Názov', name: 'name', noun: 'nový liek', value: d.name ?? '',
       onPick: (n) => {
         const last = lastGiven(events, n);
-        if (last && !existing) { dose.input.value = last.data.dose; unit.input.value = last.data.unit; }
+        if (last && !existing) { dose.input.value = fmtNum(last.data.dose); unit = last.data.unit; drawUnits(); }
       },
       onChange: showLast,
     });
     showLast(d.name);
     const time = timeField('Čas', existing?.ts ?? Date.now());
-    return [...name.nodes, ...dose.nodes, ...unit.nodes, hint, ...time.nodes, ...footer(existing, close, (commit) => {
+    return [...name.nodes, ...dose.nodes, h('p', { class: 'field-label' }, 'Jednotka'), unitBox, hint, ...time.nodes, ...footer(existing, close, (commit) => {
       const n = name.input.value.trim();
       if (!n) name.setError('Zadajte názov.');
       const dv = needNumber(dose, 'Zadajte dávku.');
-      const u = unit.input.value.trim();
-      if (!u) unit.setError('Zadajte jednotku.');
       const ts = needTime(time);
-      if (n && dv !== null && u && ts !== null) commit(makeEvent('med', ts, { name: n, dose: dv, unit: u }, existing ? { id: existing.id } : {}));
+      if (n && dv !== null && ts !== null) commit(makeEvent('med', ts, { name: n, dose: dv, unit }, existing ? { id: existing.id } : {}));
     })];
   });
 }
 
 export function openTemp(existing) {
   return openSheet('Teplota', (close) => {
-    const c = field({ label: 'Teplota', name: 'temp', unit: '°C', inputmode: 'decimal', value: existing?.data.c ?? '' });
+    const c = field({ label: 'Teplota', name: 'temp', unit: '°C', inputmode: 'decimal', value: existing ? fmtNum(existing.data.c) : '' });
     const time = timeField('Čas', existing?.ts ?? Date.now());
     return [...c.nodes, ...time.nodes, ...footer(existing, close, (commit) => {
       const v = needNumber(c, 'Zadajte teplotu.');
