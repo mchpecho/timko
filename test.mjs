@@ -114,7 +114,13 @@ const evs = [solid('Mrkva', t(20)), med('Vitamín D', t(21))];
 const round = L.parseImport(L.exportJson(evs));
 assert.equal(round.skipped, 0);
 assert.deepEqual(round.events, evs);
-assert.deepEqual(L.parseImport(L.exportJson([])), { events: [], skipped: 0 });
+assert.deepEqual(L.parseImport(L.exportJson([])), { events: [], skipped: 0, profile: {} });
+// profile travels with the export; garbage fields are dropped
+const prof = { name: 'Adam', birth: '2026-06-22', sex: 'boys' };
+assert.deepEqual(L.parseImport(L.exportJson(evs, prof)).profile, prof);
+assert.deepEqual(L.parseImport(L.exportJson(evs, { name: '  ', birth: '2026-13-40', sex: 'x' })).profile, {});
+assert.equal(L.parseImport(L.exportJson(evs, { name: 'A'.repeat(100) })).profile.name.length, 40);
+assert.deepEqual(L.parseImport(JSON.stringify({ app: 'timko', version: 1, events: [] })).profile, {});
 assert.ok(L.parseImport('not json').error);
 assert.ok(L.parseImport(JSON.stringify({ app: 'other', version: 1, events: [] })).error);
 assert.ok(L.parseImport(JSON.stringify({ app: 'timko', version: 2, events: [] })).error);

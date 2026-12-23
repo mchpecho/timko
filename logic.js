@@ -174,7 +174,18 @@ export function toCsv(events) {
   return ['id,type,time_iso,details', ...rows].join('\n');
 }
 
-export const exportJson = (events) => JSON.stringify({ app: 'timko', version: 1, events });
+export const exportJson = (events, profile = {}) => JSON.stringify({ app: 'timko', version: 1, profile, events });
+
+// Keeps only valid profile fields from untrusted input.
+function cleanProfile(p) {
+  const out = {};
+  if (!p || typeof p !== 'object') return out;
+  const name = typeof p.name === 'string' ? p.name.trim().slice(0, 40) : '';
+  if (name) out.name = name;
+  if (typeof p.birth === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.birth) && dayKey(new Date(`${p.birth}T12:00:00`).getTime()) === p.birth) out.birth = p.birth;
+  if (p.sex === 'boys' || p.sex === 'girls') out.sex = p.sex;
+  return out;
+}
 
 export function parseImport(text) {
   let obj;
@@ -194,7 +205,7 @@ export function parseImport(text) {
     if (e) events.push(e);
     else skipped++;
   }
-  return { events, skipped };
+  return { events, skipped, profile: cleanProfile(obj.profile) };
 }
 
 // shortcut: deletes do not propagate through import; add tombstones if automatic sync is ever needed

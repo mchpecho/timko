@@ -19,6 +19,8 @@ async function saveFile(name, mime, text) {
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 
+const profileNow = async () => Object.fromEntries(await Promise.all(['name', 'birth', 'sex'].map(async (k) => [k, await getSetting(k)])));
+
 export function renderMore(root) {
   let alive = true;
   const draw = async () => {
@@ -35,7 +37,7 @@ export function renderMore(root) {
 
     const exportBackup = async () => {
       try {
-        await saveFile(`baby-tracker-${dayKey(Date.now())}.json`, 'application/json', exportJson(getEvents()));
+        await saveFile(`baby-tracker-${dayKey(Date.now())}.json`, 'application/json', exportJson(getEvents(), await profileNow()));
       } catch (err) {
         if (err.name === 'AbortError') return;
         toast('Zálohu sa nepodarilo uložiť.');
@@ -58,7 +60,11 @@ export function renderMore(root) {
       const before = getEvents();
       const merged = mergeEvents(before, result.events);
       try { await replaceAll(merged); } catch { return toast('Import sa nepodaril, údaje ostali nezmenené.'); }
+      // an import never overwrites what is already set on this device
+      const local = await profileNow();
+      for (const [k, v] of Object.entries(result.profile)) if (!local[k]) await setSetting(k, v);
       await load();
+      draw();
       toast(`Pridané záznamy: ${merged.length - before.length}, preskočené: ${result.skipped}`);
     });
 
