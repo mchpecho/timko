@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+- Zúbky: diagram mliečnych zúbkov v Zdravie, zápis dátumu objavenia.
+- Pastelové štvorce s ikonou podľa druhu záznamu.
+- Riadok spánku ukazuje trvanie a čas konca.
+- Záloha obsahuje meno, dátum narodenia a pohlavie.
+
 ## 1.0.1
 - Nová ikona a neutrálny názov Baby tracker.
 - Bdelé okno v Grafoch: len deň alebo deň a noc.

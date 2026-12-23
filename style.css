@@ -13,6 +13,16 @@
   --on-accent: #FFFFFF;
   --band-alpha: 0.22;
   --scrim: rgba(15, 15, 15, 0.4);
+  --tooth: #FFFFFF;
+  --tint-feed: #BFE5D3;
+  --tint-solid: #FBEBB0;
+  --tint-sleep: #D9D2F2;
+  --tint-diaper: #C9E2F5;
+  --tint-measure: #DEDED9;
+  --tint-med: #F8CFE0;
+  --tint-temp: #FFC9C9;
+  --tint-tooth: #FFE0B8;
+  --on-tint: #0F0F0F;
 
   /* layer 2: roles */
   --bg: var(--neutral-60);
@@ -52,6 +62,7 @@
   --accent-10: #F5F5F3;
   --on-accent: #0F0F0F;
   --scrim: rgba(0, 0, 0, 0.6);
+  --tooth: #F5F5F3;
 }
 
 * { box-sizing: border-box; margin: 0; }
@@ -100,6 +111,17 @@ button { cursor: pointer; }
   width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none;
   background: var(--bg); border: 1px solid var(--border); color: var(--icon);
 }
+
+/* record kinds: only the icon square is tinted */
+.icon-box--feed, .icon-box--solid, .icon-box--sleep, .icon-box--diaper, .icon-box--measure, .icon-box--med, .icon-box--temp, .icon-box--tooth { border-color: transparent; color: var(--on-tint); }
+.icon-box--feed { background: var(--tint-feed); }
+.icon-box--solid { background: var(--tint-solid); }
+.icon-box--sleep { background: var(--tint-sleep); }
+.icon-box--diaper { background: var(--tint-diaper); }
+.icon-box--measure { background: var(--tint-measure); }
+.icon-box--med { background: var(--tint-med); }
+.icon-box--temp { background: var(--tint-temp); }
+.icon-box--tooth { background: var(--tint-tooth); }
 
 /* card and list */
 .card { background: var(--surface); border-radius: var(--radius); padding: var(--space-4); margin-bottom: var(--space-3); }
@@ -221,3 +243,10 @@ button.row { cursor: pointer; }
 .chart-table table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .chart-table td { padding: var(--space-2) 0; border-top: 1px solid var(--border); }
 .chart-table td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* teeth diagram */
+.teeth { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto; }
+.teeth text { font: 11px var(--font); fill: var(--text-muted); }
+.tooth { fill: none; stroke: var(--icon-muted); stroke-width: 2; stroke-dasharray: 4 3; cursor: pointer; }
+.tooth.on { fill: var(--tooth); stroke: var(--text); stroke-width: 2.5; stroke-dasharray: none; }
+.tooth:focus-visible { outline: none; stroke: var(--primary); stroke-width: 4; }

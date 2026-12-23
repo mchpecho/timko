@@ -1,6 +1,9 @@
 // Pure logic for Timko: validation, grouping, suggestions, totals, export/import. No DOM, no storage.
 
 const FEED_SIDES = ['L', 'R', 'both'];
+// Milk tooth key: jaw h/d (upper/lower), side P/L (child's right/left), 1-5 counted from the middle.
+const TOOTH_RE = /^[hd][PL][1-5]$/;
+export const TOOTH_KEYS = ['h', 'd'].flatMap((j) => ['P', 'L'].flatMap((s) => [1, 2, 3, 4, 5].map((n) => `${j}${s}${n}`)));
 const DIAPER_KINDS = ['wet', 'dirty', 'both'];
 
 export function parseNumber(s) {
@@ -66,6 +69,8 @@ function buildData(type, ts, d) {
       const unit = str(d.unit, 20);
       return name && dose && unit ? { name, dose, unit } : null;
     }
+    case 'tooth':
+      return typeof d.tooth === 'string' && TOOTH_RE.test(d.tooth) ? { tooth: d.tooth } : null;
     case 'temp':
       return typeof d.c === 'number' && d.c >= 30 && d.c <= 45 ? { c: d.c } : null;
     default:
@@ -123,6 +128,17 @@ export const suggest = (events, type, query) => {
   const q = norm(query.trim());
   return distinctNames(events, type).filter((x) => norm(x).includes(q));
 };
+
+// tooth key -> newest tooth event (an imported duplicate never shows twice)
+export function teethState(events) {
+  const m = new Map();
+  for (const e of events) {
+    if (e.type !== 'tooth') continue;
+    const cur = m.get(e.data.tooth);
+    if (!cur || e.upd > cur.upd) m.set(e.data.tooth, e);
+  }
+  return m;
+}
 
 export function lastGiven(events, name) {
   const key = norm(name);

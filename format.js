@@ -35,6 +35,15 @@ export const daysLabel = (n) => (n === 1 ? '1 deň' : n >= 2 && n <= 4 ? `${n} d
 const SIDE ={ L: 'ľavý', R: 'pravý', both: 'oba' };
 const DIAPER = { wet: 'mokrá', dirty: 'veľká', both: 'obe' };
 
+const TOOTH_NAME = [['stredný rezák', 'm'], ['bočný rezák', 'm'], ['očný zub', 'm'], ['prvá stolička', 'f'], ['druhá stolička', 'f']];
+export function toothLabel(key) {
+  const [name, g] = TOOTH_NAME[Number(key[2]) - 1];
+  const f = g === 'f';
+  const jaw = key[0] === 'h' ? (f ? 'horná' : 'horný') : (f ? 'dolná' : 'dolný');
+  const side = key[1] === 'P' ? (f ? 'pravá' : 'pravý') : (f ? 'ľavá' : 'ľavý');
+  return `${jaw} ${side} ${name}`;
+}
+
 // {icon, title, sub, value} for a list row.
 export function describe(e, now = Date.now()) {
   const d = e.data;
@@ -57,6 +66,8 @@ export function describe(e, now = Date.now()) {
       return { icon: 'med', title: d.name, sub: `${fmtNum(d.dose)} ${d.unit}`, value };
     case 'illness':
       return { icon: 'temp', title: d.name, sub: d.end === null ? 'trvá' : 'ukončené', value };
+    case 'tooth':
+      return { icon: 'tooth', title: 'Zúbok', sub: toothLabel(d.tooth), value: fmtDate(e.ts) };
     case 'temp':
       return { icon: 'temp', title: 'Teplota', sub: `${fmtNum(d.c)} °C`, value };
     default:

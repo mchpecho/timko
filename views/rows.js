@@ -6,7 +6,7 @@ import { openEdit } from '../sheets.js';
 export function eventRow(e, { sub, value } = {}) {
   const d = describe(e);
   return h('button', { type: 'button', class: 'row', onclick: () => openEdit(e) },
-    h('span', { class: 'icon-box' }, icon(d.icon)),
+    h('span', { class: `icon-box icon-box--${d.icon}` }, icon(d.icon)),
     h('span', { class: 'row-body' }, h('span', { class: 'row-title' }, d.title), h('span', { class: 'row-sub' }, sub ?? d.sub)),
     h('span', { class: 'row-value' }, value ?? d.value));
 }

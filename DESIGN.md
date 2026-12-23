@@ -6,7 +6,7 @@ Visual reference: vault `01-Projects/Timko/mockups/2026-12-22-hlavna-obrazovka-v
 - 60 % neutral: page `#F7F7F5` and white surfaces.
 - 30 % secondary: `#A3A3A3` for borders, inactive icons, dots, dashed lines. Muted text uses a darker step (`--secondary-text` `#6B6B6B`) to stay readable.
 - 10 % accent: `#0F0F0F` for the primary button, selected chip, selected day, active tab, the hero card, running sleep and chart marks.
-- Category is never carried by color. Every kind has an icon and a name.
+- Category is never carried by color alone: every kind has an icon and a name. The icon square of a record is tinted per kind with pastel tokens `--tint-feed`, `--tint-solid`, `--tint-sleep`, `--tint-diaper`, `--tint-measure`, `--tint-med`, `--tint-temp`, `--tint-tooth` (same in both themes, icon `--on-tint`). Rows and cards stay neutral. This is the only place pastels are used.
 
 ## Tokens
 All colors are defined in `style.css` only, in two layers.
@@ -24,5 +24,5 @@ Spacing `--space-1..6` (4, 8, 12, 16, 24, 32), radius `--radius` 22 px, fields `
 - Charts: one series, bars at most 24 px wide with 4 px rounded top, 2 px lines, dashed average line, a table view next to each chart.
 
 ## Components
-`.head`, `.view`, `.tabbar` (shell) · `.card`, `.list` + `.row` + `.icon-box` · `.week`, `.hero`, `.actions` + `.action` · `.segmented`, `.chips` + `.chip`, `.field` (+ `.field-error`, `.hint`, `.suggest`), `.btn` / `.btn-ghost` · `.scrim` + `.sheet`, `.toast` · `.calendar`, `.month-bar` · `.stats`, `.chart` (`.grid`, `.axis`, `.ref`, `.mark`, `.line`, `.band`).
+`.head`, `.view`, `.tabbar` (shell) · `.card`, `.list` + `.row` + `.icon-box` · `.week`, `.hero`, `.actions` + `.action` · `.segmented`, `.chips` + `.chip`, `.field` (+ `.field-error`, `.hint`, `.suggest`), `.btn` / `.btn-ghost` · `.scrim` + `.sheet`, `.toast` · `.calendar`, `.month-bar` · `.teeth` + `.tooth` · `.stats`, `.chart` (`.grid`, `.axis`, `.ref`, `.mark`, `.line`, `.band`).
 Selected state is `aria-pressed="true"` (or `aria-current`), not a modifier class.

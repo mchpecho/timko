@@ -180,3 +180,23 @@ console.log('ok');
   }
   console.log('release ok');
 }
+
+// teeth
+{
+  assert.deepEqual(L.makeEvent('tooth', t(22), { tooth: 'dP3' }).data, { tooth: 'dP3' });
+  for (const bad of ['xx', 'hP6', 'hP0', 'xP1', 'hX1', '', 5, null]) assert.equal(L.makeEvent('tooth', t(22), { tooth: bad }), null);
+  assert.equal(L.TOOTH_KEYS.length, 20);
+  const a = L.makeEvent('tooth', t(20), { tooth: 'hP1' }, { id: 'a', upd: 1 });
+  const b = L.makeEvent('tooth', t(21), { tooth: 'hP1' }, { id: 'b', upd: 2 });
+  const c = L.makeEvent('tooth', t(21), { tooth: 'dL2' }, { id: 'c', upd: 1 });
+  const st = L.teethState([a, b, c, sleep(t(22), null)]);
+  assert.equal(st.size, 2);
+  assert.equal(st.get('hP1').id, 'b');
+  assert.equal(F.toothLabel('dP3'), 'dolný pravý očný zub');
+  assert.equal(F.toothLabel('hL4'), 'horná ľavá prvá stolička');
+  assert.equal(F.toothLabel('dL1'), 'dolný ľavý stredný rezák');
+  const d = F.describe(a);
+  assert.deepEqual([d.icon, d.title, d.sub], ['tooth', 'Zúbok', 'horný pravý stredný rezák']);
+  assert.equal(L.parseImport(L.exportJson([a])).events.length, 1);
+  console.log('teeth ok');
+}

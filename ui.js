@@ -8,6 +8,7 @@ const PATHS = {
   diaper: '<path d="M12 3s6 6 6 11a6 6 0 0 1-12 0c0-5 6-11 6-11z"/>',
   measure: '<path d="M3 17 17 3l4 4L7 21zM8 12l2 2M11 9l2 2M14 6l2 2"/>',
   med: '<rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="m9 9 6 6"/>',
+  tooth: '<path d="M7 4c-2 0-3 2-3 4 0 3 1 4 2 7 .6 2 1 5 2 5s1-3 2-4 1-1 2 0 1 4 2 4 1.4-3 2-5c1-3 2-4 2-7 0-2-1-4-3-4-2 0-2.500 1-5 1S9 4 7 4z"/>',
   temp: '<path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/>',
 };
 

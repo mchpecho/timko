@@ -2,7 +2,7 @@
 import { h, openSheet, field, toggleGroup, toast } from './ui.js';
 import { makeEvent, parseNumber, recentNames, suggest, runningSleep, lastGiven, isToday } from './logic.js';
 import { getEvents, save, remove } from './store.js';
-import { toLocalInput, fromLocalInput, fmtDate, fmtTime, ago } from './format.js';
+import { toLocalInput, fromLocalInput, fmtDate, fmtTime, ago, toothLabel } from './format.js';
 
 function timeField(label, ts, name = 'time') {
   return field({ label, name, type: 'datetime-local', value: ts === null ? '' : toLocalInput(ts) });
@@ -274,7 +274,21 @@ export function openIllnessOrTemp() {
       h('button', { type: 'button', class: 'row', onclick: () => { close(); open(); } }, h('span', { class: 'row-body' }, h('span', { class: 'row-title' }, label)))))]);
 }
 
+export function openTooth(key, existing) {
+  return openSheet('Zúbok', (close) => {
+    const date = field({ label: 'Kedy sa objavil', name: 'tooth-date', type: 'date', value: toLocalInput(existing?.ts ?? Date.now()).slice(0, 10) });
+    date.input.max = toLocalInput(Date.now()).slice(0, 10);
+    return [h('p', { class: 'label-muted' }, toothLabel(key)), ...date.nodes, ...footer(existing, close, (commit) => {
+      const ts = new Date(`${date.input.value}T12:00`).getTime();
+      if (!Number.isFinite(ts)) return date.setError('Zadajte dátum.');
+      if (date.input.value > date.input.max) return date.setError('Dátum nemôže byť v budúcnosti.');
+      commit(makeEvent('tooth', ts, { tooth: key }, existing ? { id: existing.id } : {}));
+    })];
+  });
+}
+
 export function openEdit(e) {
+  if (e.type === 'tooth') return openTooth(e.data.tooth, e);
   if (e.type === 'feed') return openFeed(e);
   if (e.type === 'sleep') return openSleepEdit(e);
   if (e.type === 'diaper') return openDiaper(e);
