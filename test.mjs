@@ -200,3 +200,45 @@ console.log('ok');
   assert.equal(L.parseImport(L.exportJson([a])).events.length, 1);
   console.log('teeth ok');
 }
+
+// norms
+{
+  const N = await import('./norms.js');
+  const at = (y, mo, d) => new Date(y, mo - 1, d, 12).getTime();
+  const born = '2026-01-15';
+  const ageAt = (months, days = 0) => new Date(2026, 0 + months, 15 + days, 12).getTime();
+
+  assert.equal(N.ageMonths(born, ageAt(0, 20)), 0);
+  assert.equal(N.ageMonths(born, ageAt(1, -1)), 0);
+  assert.equal(N.ageMonths(born, ageAt(1)), 1);
+  assert.equal(N.ageMonths(born, ageAt(12)), 12);
+  assert.equal(N.ageDays(born, ageAt(0, 14)), 14);
+  for (const bad of [undefined, null, '', 'abc', '2027-01-01']) {
+    assert.equal(N.ageMonths(bad, at(2026, 6, 1)), null);
+    assert.equal(N.milkRange(bad, at(2026, 6, 1)), null);
+    assert.equal(N.sleepRange(bad, at(2026, 6, 1)), null);
+  }
+
+  assert.equal(N.milkRange(born, ageAt(0, 13)), null);
+  assert.deepEqual(N.milkRange(born, ageAt(0, 14)), { min: 450, max: 800 });
+  for (const m of [1, 2]) assert.deepEqual(N.milkRange(born, ageAt(m)), { min: 500, max: 900 });
+  for (const m of [3, 5]) assert.deepEqual(N.milkRange(born, ageAt(m)), { min: 850, max: 1000 });
+  for (const m of [6, 11]) assert.deepEqual(N.milkRange(born, ageAt(m)), { min: 750, max: 850 });
+  assert.equal(N.milkRange(born, ageAt(12)), null);
+
+  for (const m of [0, 3]) assert.equal(N.sleepRange(born, ageAt(m)), null);
+  for (const m of [4, 11]) assert.deepEqual(N.sleepRange(born, ageAt(m)), { min: 720, max: 960 });
+  for (const m of [12, 23]) assert.deepEqual(N.sleepRange(born, ageAt(m)), { min: 660, max: 840 });
+  assert.equal(N.sleepRange(born, ageAt(24)), null);
+
+  const r = { min: 500, max: 900 };
+  assert.equal(N.rangeStatus(499, r), 'under');
+  assert.equal(N.rangeStatus(500, r), 'in');
+  assert.equal(N.rangeStatus(900, r), 'in');
+  assert.equal(N.rangeStatus(901, r), 'over');
+
+  const series = [{ value: 600 }, { value: 0 }, { value: 950 }, { value: 500 }];
+  assert.deepEqual(N.inRangeDays(series, r), { hit: 2, total: 3 });
+  assert.deepEqual(N.inRangeDays([], r), { hit: 0, total: 0 });
+  console.log('norms ok');
+}
