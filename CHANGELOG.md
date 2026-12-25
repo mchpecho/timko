@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0
+- Dnes a Grafy: orientačná norma mlieka z fľaše a spánku podľa veku dieťaťa.
+- Spánok cez polnoc sa rozdelí medzi oba dni.
+- Príkrm: výber potravín (aj viac naraz) a alergénov, alergény sa zobrazia v zázname.
+- Farebné palety: Uhoľná, Oceán, Les, Slivka, Terakota.
+- Vo Viac sa zobrazuje verzia appky.
+
 ## 1.2.2
 - Oprava: zúbok v diagrame reaguje na ťuknutie v celej ploche, nielen na obryse.
 

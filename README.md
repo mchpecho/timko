@@ -6,11 +6,12 @@ Pracovný názov repozitára je Timko.
 
 ## Čo vie
 
-- **Dnes:** čas od posledného krmenia, bdelé okno, rýchly zápis krmenia (fľaša, prsník, príkrm), spánku, plienky a merania.
+- **Dnes:** čas od posledného krmenia, bdelé okno, rýchly zápis krmenia (fľaša, prsník, príkrm s výberom potravín a alergénov), spánku, plienky a merania, denné mlieko a spánok voči norme podľa veku.
 - **História:** mesačný kalendár, záznamy dňa, úprava a mazanie so Späť.
-- **Grafy:** mlieko a spánok za deň (7, 30, 90 dní), bdelé okno (len deň alebo deň a noc), váha, dĺžka a obvod hlavy s pásom podľa štandardu WHO (0 až 24 mesiacov).
+- **Grafy:** mlieko a spánok za deň (7, 30, 90 dní), bdelé okno (len deň alebo deň a noc), váha, dĺžka a obvod hlavy s pásom podľa štandardu WHO (0 až 24 mesiacov). Pri mlieku a spánku je pásmo normy podľa veku.
 - **Zdravie:** lieky a vitamíny (názov je voľný text, appka si pamätá posledných 5), choroby a teplota.
-- **Viac:** meno, dátum narodenia, pohlavie, svetlý a tmavý režim, záloha a import, export CSV.
+- **Viac:** meno, dátum narodenia, pohlavie, svetlý a tmavý režim, farebné palety, záloha a import, export CSV, verzia appky.
+- **Normy** sú orientačná pomôcka, nie lekárska rada: mlieko (len z fľaše) podľa [INSPQ](https://www.inspq.qc.ca/en/tiny-tot/child/feeding/bottle/how-much-milk), spánok podľa [AASM](https://aasm.org/advocacy/position-statements/child-sleep-duration-health-advisory/). Zobrazujú sa po zadaní dátumu narodenia.
 
 ## Ako sa ukladajú dáta
 
@@ -20,7 +21,7 @@ Všetko ostáva v zariadení, nič sa neposiela na server.
 - Súbory appky (HTML, JS, CSS) sa po prvom otvorení uložia do cache service workera, takže appka funguje offline.
 - Hosting (GitHub Pages) rozdáva len tieto súbory. Žiadne dáta cez neho netečú a nikto okrem majiteľa zariadenia k nim nemá prístup.
 - Appka nemá prihlásenie. Kto otvorí adresu, dostane vlastnú prázdnu databázu.
-- Záznam je `{id, type, ts, upd, data}`. Typy: `feed`, `sleep`, `diaper`, `measure`, `med`, `illness`, `temp`.
+- Záznam je `{id, type, ts, upd, data}`. Typy: `feed`, `sleep`, `diaper`, `measure`, `med`, `illness`, `temp`, `tooth`.
 
 ### Prenos medzi zariadeniami a záloha
 
