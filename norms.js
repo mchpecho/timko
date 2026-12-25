@@ -42,6 +42,12 @@ export function sleepRange(birth, now) {
 
 export const rangeStatus = (value, range) => (value < range.min ? 'under' : value > range.max ? 'over' : 'in');
 
+// A day still running is not "under" yet.
+export const dayStatus = (value, range, running) => {
+  const s = rangeStatus(value, range);
+  return running && s === 'under' ? 'pending' : s;
+};
+
 export function inRangeDays(series, range) {
   const days = series.filter((s) => s.value > 0);
   return { hit: days.filter((s) => rangeStatus(s.value, range) === 'in').length, total: days.length };

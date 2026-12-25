@@ -1,9 +1,11 @@
 import { h, icon, toast } from '../ui.js';
 import { getEvents, subscribe, save } from '../store.js';
+import { getSetting } from '../db.js';
 import { dayKey, runningSleep, wakeWindowMin, makeEvent } from '../logic.js';
 import { ago, fmtDur, fmtTime, fmtDate } from '../format.js';
 import { openFeed, openDiaper, openMeasure } from '../sheets.js';
 import { eventRow } from './rows.js';
+import { normCard } from './norm.js';
 
 const DOW = ['Po', 'Ut', 'St', 'Št', 'Pi', 'So', 'Ne'];
 
@@ -25,7 +27,7 @@ function toggleSleep() {
 }
 
 export function renderToday(root) {
-  let selected = dayKey(Date.now());
+  let selected = dayKey(Date.now()), birth;
 
   const draw = () => {
     const now = Date.now();
@@ -63,7 +65,10 @@ export function renderToday(root) {
     const isToday = selected === todayKey;
     const rows = dayEvents.map((e) => eventRow(e));
 
-    root.replaceChildren(week, hero, actions,
+    const dayTs = isToday ? now : weekDays(now).find((d) => d.key === selected)?.ts ?? now;
+    const norms = ['milk', 'sleep'].map((kind) => normCard(kind, events, birth, dayTs, isToday)).filter(Boolean);
+
+    root.replaceChildren(week, hero, actions, ...norms,
       h('div', { class: 'section-head' }, h('h2', {}, isToday ? 'Dnešné záznamy' : 'Záznamy'), h('a', { href: '#/history', class: 'link-muted' }, 'Zobraziť všetko')),
       rows.length ? h('div', { class: 'list' }, ...rows)
         : h('div', { class: 'card' }, h('strong', {}, isToday ? 'Dnes zatiaľ nič nezapísané' : 'V tento deň nie sú záznamy'), isToday ? h('p', { class: 'label-muted' }, 'Ťuknite na niektorú z akcií vyššie.') : null));
@@ -72,5 +77,6 @@ export function renderToday(root) {
   const unsubscribe = subscribe(draw);
   const timer = setInterval(draw, 30000);
   draw();
+  getSetting('birth').then((b) => { birth = b; draw(); });
   return () => { unsubscribe(); clearInterval(timer); };
 }

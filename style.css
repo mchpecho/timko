@@ -23,6 +23,7 @@
   --tint-temp: #FFC9C9;
   --tint-tooth: #FFE0B8;
   --on-tint: #0F0F0F;
+  --norm-band: #BFE5D3;
 
   /* layer 2: roles */
   --bg: var(--neutral-60);
@@ -63,6 +64,7 @@
   --on-accent: #0F0F0F;
   --scrim: rgba(0, 0, 0, 0.6);
   --tooth: #F5F5F3;
+  --norm-band: #2E5444;
 }
 
 * { box-sizing: border-box; margin: 0; }
@@ -125,6 +127,16 @@ button { cursor: pointer; }
 
 /* card and list */
 .card { background: var(--surface); border-radius: var(--radius); padding: var(--space-4); margin-bottom: var(--space-3); }
+.norm__head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+.norm__value { display: block; font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.meter { position: relative; height: 12px; border-radius: 6px; background: var(--surface-sunken); margin: var(--space-2) 0; overflow: hidden; }
+.meter__band, .meter__fill { position: absolute; }
+.meter__band { top: 0; bottom: 0; left: var(--from); width: calc(var(--to) - var(--from)); background: var(--norm-band); }
+.meter__fill { top: 3px; bottom: 3px; left: 0; width: var(--val); border-radius: 3px; background: var(--primary); }
+.pill { padding: 2px var(--space-3); border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--on-tint); }
+.pill--in { background: var(--tint-feed); }
+.pill--under { background: var(--tint-solid); }
+.pill--over { background: var(--tint-med); }
 .section-head { display: flex; justify-content: space-between; align-items: baseline; margin: 0 var(--space-1) var(--space-2); }
 .section-head h2 { font-size: 15px; font-weight: 600; }
 .section-head span, .label-muted { font-size: 12px; color: var(--text-muted); }

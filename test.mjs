@@ -240,6 +240,10 @@ console.log('ok');
   const series = [{ value: 600 }, { value: 0 }, { value: 950 }, { value: 500 }];
   assert.deepEqual(N.inRangeDays(series, r), { hit: 2, total: 3 });
   assert.deepEqual(N.inRangeDays([], r), { hit: 0, total: 0 });
+  assert.equal(N.dayStatus(400, r, true), 'pending');
+  assert.equal(N.dayStatus(400, r, false), 'under');
+  assert.equal(N.dayStatus(600, r, true), 'in');
+  assert.equal(N.dayStatus(950, r, true), 'over');
   console.log('norms ok');
 }
 
