@@ -91,6 +91,11 @@ assert.deepEqual(L.dailyTotals(milk, 'milk', 3, NOW), [
   { key: '2026-12-20', value: 0 }, { key: '2026-12-21', value: 300 }, { key: '2026-12-22', value: 300 }]);
 const sl = [sleep(t(22, 10), t(22, 11, 30)), sleep(t(22, 14), null)];
 assert.equal(L.dailyTotals(sl, 'sleep', 1, NOW)[0].value, 90);
+// a sleep over midnight is split between the days, also when it started before the window
+const night = [sleep(t(21, 20), t(22, 6))];
+assert.deepEqual(L.dailyTotals(night, 'sleep', 2, NOW).map((d) => d.value), [240, 360]);
+assert.equal(L.dailyTotals(night, 'sleep', 1, NOW)[0].value, 360);
+assert.deepEqual(L.dailyTotals([sleep(t(20, 23), t(22, 1))], 'sleep', 3, NOW).map((d) => d.value), [60, 1440, 60]);
 
 // wakeWindowMin
 const ws = [sleep(t(22, 10), t(22, 11)), sleep(t(22, 13), t(22, 14))];

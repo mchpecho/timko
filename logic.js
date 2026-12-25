@@ -163,12 +163,20 @@ export function dailyTotals(events, kind, days, now) {
     d.setDate(d.getDate() - i);
     totals.set(dayKey(d.getTime()), 0);
   }
+  const add = (ts, value) => {
+    const k = dayKey(ts);
+    if (totals.has(k)) totals.set(k, totals.get(k) + value);
+  };
   for (const e of events) {
-    const k = dayKey(e.ts);
-    if (!totals.has(k)) continue;
-    // shortcut: sleep minutes count on the start day (no midnight split), revisit if night sleep skews the chart
-    if (kind === 'milk' && e.type === 'feed' && e.data.kind === 'bottle') totals.set(k, totals.get(k) + e.data.ml);
-    if (kind === 'sleep' && e.type === 'sleep' && e.data.end !== null) totals.set(k, totals.get(k) + (e.data.end - e.ts) / 60000);
+    if (kind === 'milk' && e.type === 'feed' && e.data.kind === 'bottle') add(e.ts, e.data.ml);
+    if (kind === 'sleep' && e.type === 'sleep' && e.data.end !== null) {
+      // a sleep over midnight belongs to each day by the time spent in it
+      for (let from = e.ts; from < e.data.end;) {
+        const midnight = new Date(from).setHours(24, 0, 0, 0);
+        add(from, (Math.min(midnight, e.data.end) - from) / 60000);
+        from = midnight;
+      }
+    }
   }
   return [...totals].map(([key, value]) => ({ key, value: Math.round(value) }));
 }
