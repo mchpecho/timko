@@ -247,6 +247,7 @@ button.row { cursor: pointer; }
 .chart .axis { stroke: var(--chart-axis); stroke-width: 1; }
 .chart .ref { stroke: var(--text-muted); stroke-width: 1.5; stroke-dasharray: 6 4; fill: none; }
 .chart .mark { fill: var(--chart-1); }
+.chart .zone { fill: var(--norm-band); }
 .chart .line { stroke: var(--chart-1); stroke-width: 2; fill: none; stroke-linejoin: round; stroke-linecap: round; }
 .chart .band { fill: var(--secondary-30); fill-opacity: var(--band-alpha); }
 

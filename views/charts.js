@@ -1,6 +1,7 @@
 import { h, toggleGroup } from '../ui.js';
 import { getEvents, subscribe } from '../store.js';
 import { dailyTotals, wakeWindowMin } from '../logic.js';
+import { milkRange, sleepRange, inRangeDays } from '../norms.js';
 import { fmtDur, fmtNum } from '../format.js';
 import { getSetting } from '../db.js';
 import { openMeasure } from '../sheets.js';
@@ -42,17 +43,21 @@ const barPath = (x, w, y, base) => {
   return `M${x} ${base}V${y + r}Q${x} ${y} ${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${base}Z`;
 };
 
-function barChart(title, series, fmtValue, yLabel, unit = 1) {
+function barChart(title, series, fmtValue, yLabel, unit = 1, range = null, rangeText = '', hint = '') {
   const vals = series.map((s) => s.value);
   const filled = vals.filter((v) => v > 0);
   const avg = filled.length ? filled.reduce((a, b) => a + b, 0) / filled.length : 0;
-  const yMax = niceMax(Math.max(...vals, avg) / unit) * unit;
+  const yMax = niceMax(Math.max(...vals, avg, range?.max ?? 0) / unit) * unit;
   const step = PW / series.length;
   const bw = Math.min(24, step * 0.7);
   const base = PAD.t + PH;
   const last = series.length - 1;
-  const chart = svg('svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${title}: priemer ${avg ? fmtValue(avg) : 'bez údajov'}` },
+  const chart = svg('svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${title}: priemer ${avg ? fmtValue(avg) : 'bez údajov'}${range ? `, norma ${rangeText}` : ''}` },
     frame(yMax, yLabel, [[PAD.l + step / 2, shortDate(series[0].key), 'start'], [PAD.l + last * step + step / 2, shortDate(series[last].key), 'end']]));
+  if (range) {
+    const top = base - (range.max / yMax) * PH;
+    chart.append(svg('rect', { class: 'zone', x: PAD.l, width: PW, y: top, height: ((range.max - range.min) / yMax) * PH }));
+  }
   series.forEach((s, i) => {
     if (!s.value) return;
     const x = PAD.l + i * step + (step - bw) / 2;
@@ -62,9 +67,13 @@ function barChart(title, series, fmtValue, yLabel, unit = 1) {
     const y = base - (avg / yMax) * PH;
     chart.append(svg('line', { class: 'ref', x1: PAD.l, x2: W - PAD.r, y1: y, y2: y }));
   }
+  // today is still running, so it is not judged
+  const past = range ? inRangeDays(series.slice(0, -1), range) : null;
   return h('div', { class: 'card' },
     h('div', { class: 'chart-title' }, h('b', {}, title), h('span', {}, avg ? `priemer ${fmtValue(avg)}` : 'bez údajov')),
-    chart, table(series, fmtValue));
+    chart,
+    range ? h('p', { class: 'label-muted' }, `norma ${rangeText}`, past.total ? ` · v norme ${past.hit} z ${past.total} dní` : '', hint ? ` · ${hint}` : '') : null,
+    table(series, fmtValue));
 }
 
 function table(series, fmtValue) {
@@ -124,12 +133,16 @@ export function renderCharts(root) {
     const milk = dailyTotals(events, 'milk', days, now), sleep = dailyTotals(events, 'sleep', days, now);
     const { current, average } = wakeWindowMin(events, now, wake);
     const stat = (label, value) => h('div', {}, h('small', {}, label), h('strong', {}, value));
+    // shortcut: one band for the whole chart (today's age); per-day bands if a 90-day view across age steps matters
+    const milkNorm = milkRange(birth, now), sleepNorm = sleepRange(birth, now);
     root.replaceChildren(
       toggleGroup('segmented', '', [[7, '7 dní'], [30, '30 dní'], [90, '90 dní']], days, (v) => { days = v; draw(); }),
       toggleGroup('segmented', '', [['day', 'Bdelé okno: deň'], ['all', 'Deň a noc']], wake, (v) => { wake = v; draw(); }),
       h('div', { class: 'stats' }, stat('Bdelé okno teraz', current == null ? '—' : fmtDur(current)), stat('Priemerné bdelé okno', average == null ? '—' : fmtDur(average))),
-      barChart('Mlieko za deň', milk, (v) => `${Math.round(v)} ml`, (v) => String(Math.round(v))),
-      barChart('Spánok za deň', sleep, (v) => fmtDur(v), (v) => `${fmtNum(v / 60)} h`, 60),
+      barChart('Mlieko za deň', milk, (v) => `${Math.round(v)} ml`, (v) => String(Math.round(v)), 1,
+        milkNorm, milkNorm && `${milkNorm.min} – ${milkNorm.max} ml`, 'počíta sa len mlieko z fľaše'),
+      barChart('Spánok za deň', sleep, (v) => fmtDur(v), (v) => `${fmtNum(v / 60)} h`, 60,
+        sleepNorm, sleepNorm && `${sleepNorm.min / 60} – ${sleepNorm.max / 60} h`),
       h('div', { class: 'section-head' }, h('h2', {}, 'Rast')),
       toggleGroup('segmented', '', Object.entries(METRICS).map(([k, m]) => [k, m[0]]), metric, (v) => { metric = v; draw(); }),
       growthCard(events, birth, sex, metric),
