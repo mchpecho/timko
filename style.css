@@ -1,7 +1,7 @@
 /* Timko styles. Two token layers: 1 = base values (the only place colors are defined), 2 = semantic roles used everywhere else.
    Rule 60-30-10: neutral / secondary / accent. See DESIGN.md. */
 
-:root {
+:root, .swatch[data-palette="uhol"] {
   /* layer 1: base */
   --neutral-60: #F7F7F5;
   --surface-60: #FFFFFF;
@@ -65,6 +65,88 @@
   --scrim: rgba(0, 0, 0, 0.6);
   --tooth: #F5F5F3;
   --norm-band: #2E5444;
+}
+
+/* colour palettes: layer 1 only, the pastel tints stay. The swatches in settings reuse the light blocks. */
+[data-palette="ocean"] {
+  --neutral-60: #F4F7F9;
+  --surface-60: #FFFFFF;
+  --secondary-30: #8FA9BC;
+  --secondary-text: #566875;
+  --secondary-line: #DFE7EC;
+  --secondary-soft: #E8EEF2;
+  --accent-10: #12354D;
+  --on-accent: #FFFFFF;
+}
+:root[data-theme="dark"][data-palette="ocean"] {
+  --neutral-60: #0E151A;
+  --surface-60: #162028;
+  --secondary-30: #62798A;
+  --secondary-text: #9DB0BD;
+  --secondary-line: #26333D;
+  --secondary-soft: #22303A;
+  --accent-10: #CFE6F6;
+  --on-accent: #0E151A;
+}
+[data-palette="les"] {
+  --neutral-60: #F5F7F2;
+  --surface-60: #FFFFFF;
+  --secondary-30: #9CB29A;
+  --secondary-text: #5A6B58;
+  --secondary-line: #E2E8DD;
+  --secondary-soft: #EAEFE6;
+  --accent-10: #1F3D2B;
+  --on-accent: #FFFFFF;
+}
+:root[data-theme="dark"][data-palette="les"] {
+  --neutral-60: #10150F;
+  --surface-60: #1A2119;
+  --secondary-30: #687D66;
+  --secondary-text: #A3B3A0;
+  --secondary-line: #2A3428;
+  --secondary-soft: #263024;
+  --accent-10: #D5EBD0;
+  --on-accent: #10150F;
+}
+[data-palette="slivka"] {
+  --neutral-60: #F8F5F8;
+  --surface-60: #FFFFFF;
+  --secondary-30: #B39DB5;
+  --secondary-text: #6E5C70;
+  --secondary-line: #EAE2EA;
+  --secondary-soft: #F0EAF0;
+  --accent-10: #3F2145;
+  --on-accent: #FFFFFF;
+}
+:root[data-theme="dark"][data-palette="slivka"] {
+  --neutral-60: #151016;
+  --surface-60: #211922;
+  --secondary-30: #7D6880;
+  --secondary-text: #B5A3B7;
+  --secondary-line: #342937;
+  --secondary-soft: #302532;
+  --accent-10: #EBD6EE;
+  --on-accent: #151016;
+}
+[data-palette="terakota"] {
+  --neutral-60: #FAF6F2;
+  --surface-60: #FFFFFF;
+  --secondary-30: #C4A594;
+  --secondary-text: #745F52;
+  --secondary-line: #EDE4DC;
+  --secondary-soft: #F3ECE6;
+  --accent-10: #7A3219;
+  --on-accent: #FFFFFF;
+}
+:root[data-theme="dark"][data-palette="terakota"] {
+  --neutral-60: #17120F;
+  --surface-60: #231C17;
+  --secondary-30: #8A7265;
+  --secondary-text: #BCA99D;
+  --secondary-line: #362C25;
+  --secondary-soft: #322821;
+  --accent-10: #F4CDBA;
+  --on-accent: #17120F;
 }
 
 * { box-sizing: border-box; margin: 0; }
@@ -180,6 +262,12 @@ button.row { cursor: pointer; }
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
 .chip { min-height: var(--tap); padding: 0 var(--space-4); border-radius: 22px; background: var(--surface); border: 1px solid var(--border); font-weight: 500; font-size: 14px; }
 .chip[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.swatch { display: inline-flex; vertical-align: middle; margin-right: var(--space-2); }
+.swatch i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--secondary-30); }
+.swatch i + i { margin-left: -4px; }
+.swatch i:nth-child(1) { background: var(--neutral-60); }
+.swatch i:nth-child(2) { background: var(--secondary-30); }
+.swatch i:nth-child(3) { background: var(--accent-10); }
 .field-label { display: block; font-size: 13px; font-weight: 500; margin-bottom: var(--space-1); }
 .field {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); width: 100%; min-height: 50px;

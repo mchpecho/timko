@@ -24,5 +24,9 @@ Spacing `--space-1..6` (4, 8, 12, 16, 24, 32), radius `--radius` 22 px, fields `
 - Charts: one series, bars at most 24 px wide with 4 px rounded top, 2 px lines, dashed average line, a table view next to each chart.
 
 ## Components
-`.head`, `.view`, `.tabbar` (shell) · `.card`, `.list` + `.row` + `.icon-box` + `.tags` / `.tag` · `.week`, `.hero`, `.actions` + `.action` · `.segmented`, `.chips` + `.chip` (one or many `aria-pressed`), `.field` (+ `.field-error`, `.hint`, `.suggest`), `.btn` / `.btn-ghost` · `.scrim` + `.sheet`, `.toast` · `.calendar`, `.month-bar` · `.teeth` + `.tooth` · `.norm` + `.meter` + `.pill` (`--in`, `--under`, `--over`; status is always written, band token `--norm-band`) · `.stats`, `.chart` (`.grid`, `.axis`, `.ref`, `.mark`, `.line`, `.band`, `.zone` = norm range).
+`.head`, `.view`, `.tabbar` (shell) · `.card`, `.list` + `.row` + `.icon-box` + `.tags` / `.tag` · `.week`, `.hero`, `.actions` + `.action` · `.segmented`, `.swatch`, `.chips` + `.chip` (one or many `aria-pressed`), `.field` (+ `.field-error`, `.hint`, `.suggest`), `.btn` / `.btn-ghost` · `.scrim` + `.sheet`, `.toast` · `.calendar`, `.month-bar` · `.teeth` + `.tooth` · `.norm` + `.meter` + `.pill` (`--in`, `--under`, `--over`; status is always written, band token `--norm-band`) · `.stats`, `.chart` (`.grid`, `.axis`, `.ref`, `.mark`, `.line`, `.band`, `.zone` = norm range).
 Selected state is `aria-pressed="true"` (or `aria-current`), not a modifier class.
+
+## Palettes
+
+`data-palette` on `<html>` (setting `palette`: `uhol` default, `ocean`, `les`, `slivka`, `terakota`) overrides only the layer 1 neutral, secondary and accent tokens, with a light and a dark block each. `--tint-*` and `--norm-band` do not change. Text, muted text and buttons keep at least 4.5:1 contrast in every palette.

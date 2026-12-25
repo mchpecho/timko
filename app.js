@@ -58,7 +58,10 @@ function render() {
 const dark = matchMedia('(prefers-color-scheme: dark)');
 export async function applyTheme() {
   const t = (await getSetting('theme')) ?? 'light';
-  document.documentElement.dataset.theme = t === 'system' ? (dark.matches ? 'dark' : 'light') : t;
+  const root = document.documentElement;
+  root.dataset.theme = t === 'system' ? (dark.matches ? 'dark' : 'light') : t;
+  root.dataset.palette = (await getSetting('palette')) ?? 'uhol';
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--neutral-60').trim();
 }
 dark.addEventListener('change', applyTheme);
 

@@ -5,6 +5,9 @@ import { exportJson, toCsv, parseImport, mergeEvents, dayKey } from '../logic.js
 import { fmtDate } from '../format.js';
 import { applyTheme } from '../app.js';
 
+const PALETTES = [['uhol', 'Uhoľná'], ['ocean', 'Oceán'], ['les', 'Les'], ['slivka', 'Slivka'], ['terakota', 'Terakota']];
+const swatch = (palette) => h('span', { class: 'swatch', 'data-palette': palette, 'aria-hidden': 'true' }, h('i'), h('i'), h('i'));
+
 const MAX_IMPORT_BYTES = 20 * 1024 * 1024;
 const BACKUP_REMINDER_DAYS = 14;
 
@@ -24,7 +27,7 @@ const profileNow = async () => Object.fromEntries(await Promise.all(['name', 'bi
 export function renderMore(root) {
   let alive = true;
   const draw = async () => {
-    const [name, birth, sex, theme, lastBackup] = await Promise.all(['name', 'birth', 'sex', 'theme', 'lastBackup'].map(getSetting));
+    const [name, birth, sex, theme, lastBackup, palette] = await Promise.all(['name', 'birth', 'sex', 'theme', 'lastBackup', 'palette'].map(getSetting));
     // the service worker serves this from the installed cache, so it is the version the user actually runs
     const version = await fetch('VERSION').then((r) => (r.ok ? r.text() : '')).catch(() => '');
     if (!alive) return;
@@ -77,6 +80,8 @@ export function renderMore(root) {
         toggleGroup('segmented', '', [['boys', 'Chlapec'], ['girls', 'Dievča']], sex, (v) => setSetting('sex', v))),
       h('div', { class: 'section-head' }, h('h2', {}, 'Vzhľad')),
       toggleGroup('segmented', '', [['light', 'Svetlý'], ['dark', 'Tmavý'], ['system', 'Systém']], theme ?? 'light', async (v) => { await setSetting('theme', v); applyTheme(); }),
+      h('p', { class: 'field-label' }, 'Farby'),
+      toggleGroup('chips', 'chip', PALETTES.map(([v, label]) => [v, [swatch(v), label]]), palette ?? 'uhol', async (v) => { await setSetting('palette', v); applyTheme(); }),
       h('div', { class: 'section-head' }, h('h2', {}, 'Záloha'), h('span', {}, lastBackup ? `posledná ${fmtDate(lastBackup)}` : 'zatiaľ žiadna')),
       ...(stale ? [h('div', { class: 'card' }, h('strong', {}, `Zálohu ste nerobili ${lastBackup ? `viac ako ${BACKUP_REMINDER_DAYS} dní` : 'ešte ani raz'}`))] : []),
       h('button', { type: 'button', class: 'btn', onclick: exportBackup }, 'Exportovať zálohu'),
