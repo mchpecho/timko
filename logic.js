@@ -5,6 +5,13 @@ const FEED_SIDES = ['L', 'R', 'both'];
 const TOOTH_RE = /^[hd][PL][1-5]$/;
 export const TOOTH_KEYS = ['h', 'd'].flatMap((j) => ['P', 'L'].flatMap((s) => [1, 2, 3, 4, 5].map((n) => `${j}${s}${n}`)));
 const DIAPER_KINDS = ['wet', 'dirty', 'both'];
+export const ALLERGENS = [
+  ['gluten', 'Lepok'], ['crustaceans', 'Kôrovce'], ['eggs', 'Vajcia'], ['fish', 'Ryby'], ['peanuts', 'Arašidy'],
+  ['soy', 'Sója'], ['milk', 'Mlieko'], ['nuts', 'Orechy'], ['celery', 'Zeler'], ['mustard', 'Horčica'],
+  ['sesame', 'Sezam'], ['sulphites', 'Siričitany'], ['lupin', 'Lupina'], ['molluscs', 'Mäkkýše'],
+];
+// Several foods of one meal are stored as one string, "mrkva, zemiak".
+export const splitFoods = (food) => food.split(', ').map((f) => f.trim()).filter(Boolean);
 
 export function parseNumber(s) {
   const n = Number(String(s).trim().replace(',', '.'));
@@ -34,7 +41,7 @@ function buildData(type, ts, d) {
         return FEED_SIDES.includes(d.side) && minutes ? { kind: 'breast', side: d.side, minutes } : null;
       }
       if (d.kind === 'solid') {
-        const food = str(d.food, 60);
+        const food = str(d.food, 120);
         const amount = optNum(d.amount, 1000);
         const unit = optStr(d.unit, 20);
         const reaction = optStr(d.reaction, 200);
@@ -43,6 +50,9 @@ function buildData(type, ts, d) {
         const out = { kind: 'solid', food };
         if (amount !== undefined) Object.assign(out, { amount, unit });
         if (reaction !== undefined) out.reaction = reaction;
+        // unknown keys are dropped, not rejected: the record itself stays valid
+        const allergens = Array.isArray(d.allergens) ? ALLERGENS.map(([k]) => k).filter((k) => d.allergens.includes(k)) : [];
+        if (allergens.length) out.allergens = allergens;
         return out;
       }
       return null;
@@ -107,18 +117,19 @@ export function groupByDay(events) {
 export const runningSleep = (events) => events.find((e) => e.type === 'sleep' && e.data.end === null);
 
 const norm = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-const nameOf = (e, type) =>
-  type === 'solid' ? (e.type === 'feed' && e.data.kind === 'solid' ? e.data.food : null) : e.type === 'med' ? e.data.name : null;
+const namesOf = (e, type) =>
+  type === 'solid' ? (e.type === 'feed' && e.data.kind === 'solid' ? splitFoods(e.data.food) : []) : e.type === 'med' ? [e.data.name] : [];
 
 // Distinct names (case/diacritics-insensitive), newest first, keeping the newest spelling.
 function distinctNames(events, type) {
   const seen = new Set();
   const out = [];
   for (const e of [...events].sort((a, b) => b.ts - a.ts)) {
-    const name = nameOf(e, type);
-    if (name === null || seen.has(norm(name))) continue;
-    seen.add(norm(name));
-    out.push(name);
+    for (const name of namesOf(e, type)) {
+      if (seen.has(norm(name))) continue;
+      seen.add(norm(name));
+      out.push(name);
+    }
   }
   return out;
 }

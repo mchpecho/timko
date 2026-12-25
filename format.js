@@ -1,5 +1,7 @@
 // Presentation helpers (Slovak text, durations, one-line description of an event). No DOM.
 
+import { ALLERGENS } from './logic.js';
+
 export const fmtNum = (n) => String(n).replace('.', ',');
 
 export function fmtDur(min) {
@@ -52,7 +54,8 @@ export function describe(e, now = Date.now()) {
     case 'feed':
       if (d.kind === 'bottle') return { icon: 'feed', title: 'Fľaša', sub: `${fmtNum(d.ml)} ml`, value };
       if (d.kind === 'breast') return { icon: 'feed', title: 'Prsník', sub: `${SIDE[d.side]} ${d.minutes} min`, value };
-      return { icon: 'solid', title: 'Príkrm', sub: [d.food, d.amount && `${fmtNum(d.amount)} ${d.unit}`].filter(Boolean).join(' · '), value };
+      return { icon: 'solid', title: 'Príkrm', sub: [d.food, d.amount && `${fmtNum(d.amount)} ${d.unit}`].filter(Boolean).join(' · '), value,
+        allergens: ALLERGENS.filter(([k]) => d.allergens?.includes(k)).map(([, label]) => label) };
     case 'sleep':
       return { icon: 'sleep', title: 'Spánok', sub: d.end === null ? 'prebieha' : `${fmtDur((d.end - e.ts) / 60000)} · do ${fmtTime(d.end)}`, value };
     case 'diaper':

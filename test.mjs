@@ -242,3 +242,27 @@ console.log('ok');
   assert.deepEqual(N.inRangeDays([], r), { hit: 0, total: 0 });
   console.log('norms ok');
 }
+
+// solids: allergens and multiple foods
+{
+  const mk = (data) => L.makeEvent('feed', t(22), { kind: 'solid', food: 'mrkva', ...data });
+  assert.equal(L.ALLERGENS.length, 14);
+  assert.deepEqual(mk({ allergens: ['milk', 'xx', 'eggs', 'milk', 5] }).data.allergens, ['eggs', 'milk']);
+  for (const bad of ['eggs', [], ['xx'], null, 5, {}]) assert.deepEqual(mk({ allergens: bad }).data, { kind: 'solid', food: 'mrkva' });
+  assert.ok(mk({ food: 'a'.repeat(120) }));
+  assert.equal(mk({ food: 'a'.repeat(121) }), null);
+
+  assert.deepEqual(L.splitFoods('mrkva, zemiak'), ['mrkva', 'zemiak']);
+  assert.deepEqual(L.splitFoods('jogurt 3,5%'), ['jogurt 3,5%']);
+  assert.deepEqual(L.splitFoods(' mrkva, , zemiak '), ['mrkva', 'zemiak']);
+  const list = [solid('Mrkva, Zemiak', t(20)), solid('zemiak, Batát', t(21))];
+  assert.deepEqual(L.recentNames(list, 'solid'), ['zemiak', 'Batát', 'Mrkva']);
+
+  const e = mk({ allergens: ['eggs', 'milk'] });
+  assert.deepEqual(F.describe(e).allergens, ['Vajcia', 'Mlieko']);
+  assert.deepEqual(F.describe(mk({})).allergens, []);
+  const imported = L.parseImport(JSON.stringify({ app: 'timko', version: 1, events: [{ ...e, data: { ...e.data, allergens: ['xx', 'eggs'] } }] }));
+  assert.equal(imported.skipped, 0);
+  assert.deepEqual(imported.events[0].data.allergens, ['eggs']);
+  console.log('solids ok');
+}
