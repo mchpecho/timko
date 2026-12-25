@@ -25,6 +25,8 @@ export function renderMore(root) {
   let alive = true;
   const draw = async () => {
     const [name, birth, sex, theme, lastBackup] = await Promise.all(['name', 'birth', 'sex', 'theme', 'lastBackup'].map(getSetting));
+    // the service worker serves this from the installed cache, so it is the version the user actually runs
+    const version = await fetch('VERSION').then((r) => (r.ok ? r.text() : '')).catch(() => '');
     if (!alive) return;
     const stale = getEvents().length > 0 && (!lastBackup || Date.now() - lastBackup > BACKUP_REMINDER_DAYS * 86400000);
 
@@ -80,7 +82,8 @@ export function renderMore(root) {
       h('button', { type: 'button', class: 'btn', onclick: exportBackup }, 'Exportovať zálohu'),
       h('button', { type: 'button', class: 'btn btn-ghost', onclick: () => picker.click() }, 'Importovať zálohu'),
       h('button', { type: 'button', class: 'btn btn-ghost', onclick: exportCsv }, 'Exportovať CSV'),
-      picker);
+      picker,
+      ...(version ? [h('p', { class: 'hint' }, `Verzia ${version.trim()}`)] : []));
   };
   draw();
   return () => { alive = false; };
