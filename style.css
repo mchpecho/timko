@@ -137,6 +137,8 @@ button.row { cursor: pointer; }
 .row-title { display: block; font-weight: 600; font-size: 15px; }
 .row-sub { display: block; font-size: 13px; color: var(--text-muted); }
 .row-value { font-size: 13px; color: var(--text-muted); text-align: right; font-variant-numeric: tabular-nums; }
+.tags { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: var(--space-1); }
+.tag { padding: 0 var(--space-2); border-radius: 999px; background: var(--tint-solid); color: var(--on-tint); font-size: 12px; font-weight: 600; }
 
 /* week strip and hero */
 .week { display: flex; justify-content: space-between; margin-bottom: var(--space-4); }

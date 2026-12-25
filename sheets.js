@@ -1,6 +1,6 @@
 // Entry sheets: create or edit one event. Validation messages go under the field; nothing is saved while any field is invalid.
 import { h, openSheet, field, toggleGroup, toast } from './ui.js';
-import { makeEvent, parseNumber, recentNames, suggest, runningSleep, lastGiven, isToday } from './logic.js';
+import { makeEvent, parseNumber, recentNames, suggest, runningSleep, lastGiven, isToday, splitFoods, ALLERGENS } from './logic.js';
 import { getEvents, save, remove } from './store.js';
 import { toLocalInput, fromLocalInput, fmtDate, fmtTime, ago, toothLabel, fmtNum } from './format.js';
 
@@ -43,7 +43,7 @@ function footer(existing, close, submit) {
 }
 
 // Free-text name with the 5 most recent names as chips and suggestions from all history while typing.
-// type: "solid" | "med". onPick(name) fires after a chip or suggestion is chosen; onChange(text) on every edit.
+// type: "med". onPick(name) fires after a chip or suggestion is chosen; onChange(text) on every edit.
 function namePicker(events, type, { label, name, noun, value = '', onPick, onChange }) {
   const f = field({ label, name, value });
   const box = h('div', { class: 'suggest', hidden: true });
@@ -71,6 +71,74 @@ function namePicker(events, type, { label, name, noun, value = '', onPick, onCha
     nodes: [...f.nodes, box,
       recent.length ? h('p', { class: 'field-label' }, 'Naposledy použité') : null,
       recent.length ? h('div', { class: 'chips' }, ...recent.map((r) => h('button', { type: 'button', class: 'chip', 'aria-pressed': 'false', onclick: () => pick(r) }, r))) : null],
+  };
+}
+
+// Chips where any number can be pressed. selected is a Set of values and is updated in place.
+function multiChips(items, selected, onChange) {
+  const el = h('div', { class: 'chips', role: 'group' });
+  const add = (value, label) => {
+    const b = h('button', { type: 'button', class: 'chip', 'aria-pressed': String(selected.has(value)) }, label);
+    b.addEventListener('click', () => {
+      if (!selected.delete(value)) selected.add(value);
+      b.setAttribute('aria-pressed', String(selected.has(value)));
+      onChange?.();
+    });
+    el.append(b);
+  };
+  items.forEach(([value, label]) => add(value, label));
+  return { el, add };
+}
+
+const FOODS = ['Mrkva', 'Zemiak', 'Batát', 'Cuketa', 'Brokolica', 'Jablko', 'Hruška', 'Tekvica', 'Banán', 'Ryža', 'Vajce'];
+
+// Food chips (fixed first foods, 5 own recent ones) and "+ Iné" for a new name. value() is the stored string.
+function foodPicker(events, value, onPick) {
+  const lower = (s) => s.toLocaleLowerCase('sk');
+  const names = new Map(); // lower-case key -> spelling on the chip
+  const current = splitFoods(value);
+  const own = recentNames(events, 'solid', Infinity).filter((n) => !FOODS.some((f) => lower(f) === lower(n))).slice(0, 5);
+  for (const n of [...FOODS, ...current, ...own]) if (!names.has(lower(n))) names.set(lower(n), n);
+  const selected = new Set(current.map(lower));
+  const err = h('p', { class: 'field-error', role: 'alert', hidden: true });
+  const setError = (msg) => { err.hidden = !msg; err.textContent = msg ?? ''; };
+  const changed = () => {
+    setError(null);
+    if (selected.size === 1) onPick(names.get([...selected][0]));
+  };
+  const chips = multiChips([...names], selected, changed);
+  const other = field({ label: 'Iné jedlo', name: 'food' });
+  const addOther = () => {
+    for (const n of splitFoods(other.input.value.trim())) {
+      const key = lower(n);
+      if (!names.has(key)) {
+        names.set(key, n);
+        selected.add(key);
+        chips.add(key, n);
+        chips.el.append(more);
+      } else if (!selected.has(key)) {
+        chips.el.children[[...names.keys()].indexOf(key)].click();
+      }
+    }
+    other.input.value = '';
+    changed();
+  };
+  other.input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); addOther(); } });
+  const pane = h('div', { hidden: true }, ...other.nodes, h('div', { class: 'chips' }, h('button', { type: 'button', class: 'chip', onclick: addOther }, 'Pridať')));
+  const more = h('button', { type: 'button', class: 'chip', 'aria-expanded': 'false', onclick: () => {
+    pane.hidden = !pane.hidden;
+    more.setAttribute('aria-expanded', String(!pane.hidden));
+    if (!pane.hidden) other.input.focus();
+  } }, '+ Iné');
+  chips.el.append(more);
+  return {
+    setError,
+    // A name typed but not yet added still counts, so it is not lost on save.
+    value: () => {
+      if (other.input.value.trim()) addOther();
+      return [...names].filter(([key]) => selected.has(key)).map(([, n]) => n).join(', ');
+    },
+    nodes: [h('p', { class: 'field-label' }, 'Jedlo'), chips.el, pane, err],
   };
 }
 
@@ -108,17 +176,16 @@ export function openFeed(existing) {
     const amount = field({ label: 'Množstvo (nepovinné)', name: 'amount', inputmode: 'decimal', value: d.amount ?? '' });
     const unit = field({ label: 'Jednotka', name: 'unit', value: d.unit ?? events.find((e) => e.type === 'feed' && e.data.kind === 'solid' && e.data.unit)?.data.unit ?? 'lyžičky' });
     const reaction = field({ label: 'Reakcia (nepovinné)', name: 'reaction', placeholder: 'Napr. vyrážka, odmietol', value: d.reaction ?? '' });
-    const food = namePicker(events, 'solid', {
-      label: 'Jedlo', name: 'food', noun: 'nové jedlo', value: d.food ?? '',
-      onPick: (name) => {
-        const prev = lastSolid(name);
-        if (prev && !existing) {
-          unit.input.value = prev.data.unit ?? unit.input.value;
-          amount.input.value = prev.data.amount ?? '';
-        }
-      },
+    const food = foodPicker(events, d.food ?? '', (name) => {
+      const prev = lastSolid(name);
+      if (prev && !existing) {
+        unit.input.value = prev.data.unit ?? unit.input.value;
+        amount.input.value = prev.data.amount ?? '';
+      }
     });
-    panes.solid.append(...food.nodes, ...amount.nodes, ...unit.nodes, ...reaction.nodes);
+    const allergens = new Set(d.allergens ?? []);
+    panes.solid.append(...food.nodes, ...amount.nodes, ...unit.nodes, ...reaction.nodes,
+      h('p', { class: 'field-label' }, 'Alergény v jedle'), multiChips(ALLERGENS, allergens).el);
 
     const time = timeField('Čas', existing?.ts ?? Date.now());
     const showPane = () => Object.entries(panes).forEach(([k, el]) => { el.hidden = k !== kind; });
@@ -135,13 +202,14 @@ export function openFeed(existing) {
         const v = needNumber(minutes, 'Zadajte trvanie v minútach.');
         data = v && { kind, side, minutes: v };
       } else {
-        const name = food.input.value.trim();
-        if (!name) food.setError('Zadajte jedlo.');
+        const name = food.value();
+        if (!name) food.setError('Vyberte aspoň jedno jedlo.');
+        else if (name.length > 120) food.setError('Vybraných je priveľa jedál.');
         const raw = amount.input.value.trim();
         const a = raw ? needNumber(amount, 'Zadajte číslo.') : undefined;
         const u = unit.input.value.trim();
         if (a && !u) unit.setError('Zadajte jednotku.');
-        if (name && a !== null && !(a && !u)) data = { kind, food: name, amount: a, unit: a ? u : undefined, reaction: reaction.input.value.trim() || undefined };
+        if (name && name.length <= 120 && a !== null && !(a && !u)) data = { kind, food: name, amount: a, unit: a ? u : undefined, reaction: reaction.input.value.trim() || undefined, allergens: [...allergens] };
       }
       if (ts !== null && data) commit(makeEvent('feed', ts, data, existing ? { id: existing.id } : {}));
     })];
